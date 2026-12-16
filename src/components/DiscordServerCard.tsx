@@ -58,7 +58,11 @@ export function DiscordServerCard({ onCopyInvite }: DiscordServerCardProps) {
     >
       {/* Synced Server Splash / Banner Backdrop faded smoothly into obsidian */}
       {server.splashUrl && !splashFailed && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <div
+          data-backdrop=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        >
           <img
             src={server.splashUrl}
             alt=""

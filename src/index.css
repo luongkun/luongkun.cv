@@ -389,7 +389,7 @@ textarea {
   overflow: hidden;
 }
 
-.spotlight-card > * {
+.spotlight-card > :not([data-backdrop]) {
   position: relative;
   z-index: 1;
 }
