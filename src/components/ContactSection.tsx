@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowUpRight, Copy, Github, Linkedin, Send, Twitter } from 'lucide-react';
 import { SITE_META } from '../data/portfolio';
+import { DiscordMark } from './DiscordServerCard';
 
 interface ContactSectionProps {
   onCopyEmail: () => void;
@@ -134,6 +135,16 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
 
               {/* Direct Social Channels */}
               <div className="flex flex-wrap items-center gap-6 pt-2 text-sm text-[#A5A196]">
+                <a
+                  href={SITE_META.discordInviteUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="editorial-link gap-2 text-[#F4F1EA] hover:text-[#EB5E28]"
+                >
+                  <DiscordMark className="h-4 w-4 text-[#EB5E28]" />
+                  <span>Discord Server</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
                 <a
                   href={SITE_META.github}
                   target="_blank"

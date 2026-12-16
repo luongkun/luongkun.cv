@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Copy, FileText, Film, FolderOpen, Hash, Search, X } from 'lucide-react';
+import { ArrowRight, Copy, ExternalLink, FileText, Film, FolderOpen, Hash, Search, X } from 'lucide-react';
 import { PROJECTS, SITE_META, type ProjectItem } from '../data/portfolio';
 
 interface CommandPaletteProps {
@@ -16,7 +16,7 @@ interface CommandAction {
   label: string;
   group: 'Navigation' | 'Case Studies' | 'Actions';
   shortcut?: string;
-  icon: 'section' | 'project' | 'copy' | 'resume' | 'intro';
+  icon: 'section' | 'project' | 'copy' | 'resume' | 'intro' | 'discord';
   run: () => void;
 }
 
@@ -104,6 +104,16 @@ export function CommandPalette({
         run: () => {
           onClose();
           onOpenResume();
+        },
+      },
+      {
+        id: 'act-discord',
+        label: 'Join Discord Server (Mix Client)',
+        group: 'Actions',
+        icon: 'discord',
+        run: () => {
+          onClose();
+          window.open(SITE_META.discordInviteUrl, '_blank', 'noopener,noreferrer');
         },
       },
       {
@@ -239,6 +249,9 @@ export function CommandPalette({
                       )}
                       {item.icon === 'intro' && (
                         <Film className="h-4 w-4 text-[#EB5E28]" aria-hidden="true" />
+                      )}
+                      {item.icon === 'discord' && (
+                        <ExternalLink className="h-4 w-4 text-[#EB5E28]" aria-hidden="true" />
                       )}
                       <span>{item.label}</span>
                     </span>

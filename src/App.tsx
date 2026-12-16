@@ -62,6 +62,13 @@ export default function App() {
     showToast('Email copied to clipboard', SITE_META.email);
   }, [showToast]);
 
+  const handleCopyDiscordInvite = useCallback(() => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(SITE_META.discordInviteUrl).catch(() => {});
+    }
+    showToast('Discord invite copied', SITE_META.discordInviteUrl);
+  }, [showToast]);
+
   // Global Cmd+K / Ctrl+K shortcut — instant response (0ms animation)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -87,7 +94,10 @@ export default function App() {
 
         <main id="main-content">
           <Hero key={heroReplayKey} onCopyEmail={handleCopyEmail} />
-          <AboutProfileSection onOpenResume={handleOpenResume} />
+          <AboutProfileSection
+            onOpenResume={handleOpenResume}
+            onCopyDiscordInvite={handleCopyDiscordInvite}
+          />
           <WorkShowcase onSelectProject={handleSelectProject} />
           <ArchiveIndex />
           <CraftLab />

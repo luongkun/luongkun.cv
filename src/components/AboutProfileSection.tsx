@@ -3,10 +3,12 @@ import { useInView, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, FileText, Github, Terminal } from 'lucide-react';
 import { SITE_META } from '../data/portfolio';
 import { useLanyard, type DiscordStatus } from '../hooks/useLanyard';
+import { DiscordServerCard } from './DiscordServerCard';
 import { playClick } from '../utils/sound';
 
 interface AboutProfileSectionProps {
   onOpenResume: () => void;
+  onCopyDiscordInvite: () => void;
 }
 
 const BIO_PARAGRAPHS = [
@@ -37,7 +39,10 @@ const STATUS_META: Record<
  * - Left: Terminal typewriter heading + word-by-word reveal bio + animated quartic stat counters.
  * - Right: Creator ID Card with realtime Discord avatar + decoration + presence synced via Lanyard.
  */
-export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) {
+export function AboutProfileSection({
+  onOpenResume,
+  onCopyDiscordInvite,
+}: AboutProfileSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, margin: '-90px' });
   const reduced = useReducedMotion();
@@ -299,6 +304,9 @@ export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) 
             </div>
           </aside>
         </div>
+
+        {/* Realtime Synced Discord Server Community Invite Card */}
+        <DiscordServerCard onCopyInvite={onCopyDiscordInvite} />
       </div>
     </section>
   );
