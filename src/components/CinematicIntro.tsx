@@ -1,141 +1,121 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from 'motion/react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SITE_META } from '../data/portfolio';
-import { isSoundEnabled, playCinemaEnter, setSoundEnabled } from '../utils/sound';
+import { musicEngine } from '../utils/musicEngine';
 
 interface CinematicIntroProps {
   visible: boolean;
   onEnter: () => void;
 }
 
-const REEL_FRAMES = [
-  { src: '/images/project-kinetix.jpg', tag: 'SCENE 01 · WEBGPU ENGINE' },
-  { src: '/images/project-vanguard.jpg', tag: 'SCENE 02 · EDGE TELEMETRY' },
-  { src: '/images/project-monolith.jpg', tag: 'SCENE 03 · DESIGN SYSTEMS' },
-  { src: '/images/project-aether.jpg', tag: 'SCENE 04 · SPATIAL AUDIO' },
-  { src: '/images/hero-studio.jpg', tag: 'SCENE 05 · LUONGKUN STUDIO' },
+interface BoltPath {
+  pts: Array<[number, number]>;
+  w: number;
+}
+
+interface Bolt {
+  paths: BoltPath[];
+  born: number;
+  life: number;
+  big: boolean;
+}
+
+interface Ember {
+  x: number;
+  y: number;
+  r: number;
+  s: number;
+  d: number;
+  a: number;
+  warm: boolean;
+}
+
+const TITLE_CHARS = [...'LUONG KUN.'];
+const STRIKE_TIMELINE: Array<[number, number, boolean]> = [
+  [580, 0.22, false],
+  [1280, 0.8, false],
+  [1960, 0.38, false],
+  [2650, 0.5, true],
 ];
+const REEL_DURATION_MS = 4100;
 
-const KINETIC_WORDS = ['SYSTEMS', 'CRAFT', 'MOTION', 'LUONG KUN'];
-
-function formatTimecode(elapsedMs: number): string {
-  const totalFrames = Math.floor((elapsedMs / 1000) * 24);
-  const frames = totalFrames % 24;
-  const totalSec = Math.floor(totalFrames / 24);
-  const secs = totalSec % 60;
-  const mins = Math.floor(totalSec / 60) % 60;
-  return `00:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}:${String(frames).padStart(2, '0')}`;
+function subdivideBolt(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  disp: number
+): Array<[number, number]> {
+  const pts: Array<[number, number]> = [[x1, y1]];
+  const recurse = (ax: number, ay: number, bx: number, by: number, d: number) => {
+    if (d < 3.2) {
+      pts.push([bx, by]);
+      return;
+    }
+    const mx = (ax + bx) / 2 + (Math.random() - 0.5) * d * 0.98;
+    const my = (ay + by) / 2 + (Math.random() - 0.5) * d * 0.14;
+    recurse(ax, ay, mx, my, d / 2);
+    recurse(mx, my, bx, by, d / 2);
+  };
+  recurse(x1, y1, x2, y2, disp);
+  return pts;
 }
 
 /**
- * Video-like Dark Editorial Cinema Intro / Preloader.
- * Runs a 3-act film title sequence (quick-cut artwork reel -> kinetic title lockup -> ready state),
- * and clicking anywhere on screen (or pressing Enter / Space) lifts the cinema shutter into the site.
+ * Click-Gate -> 4.1s Video-Like Canvas Intro (Drifting Studio Embers + Fractal Vermilion Energy Arcs
+ * + Character Title Reveal + Synchronized Ambient Music Start) -> Smooth Zoom-Through Exit.
  */
 export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
   const reduced = useReducedMotion();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const [progress, setProgress] = useState(0);
-  const [frameIndex, setFrameIndex] = useState(0);
-  const [wordIndex, setWordIndex] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [timecode, setTimecode] = useState('00:00:00:00');
-  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
-  const [pointerActive, setPointerActive] = useState(false);
+  const [phase, setPhase] = useState<'gate' | 'playing'>('gate');
+  const [titleHit, setTitleHit] = useState(false);
+  const [barRunning, setBarRunning] = useState(false);
 
-  const enteredRef = useRef(false);
+  const finishedRef = useRef(false);
 
-  // Spring-tracked circular "ENTER" reticle following mouse cursor on pointer-fine screens
-  const cursorX = useMotionValue(-120);
-  const cursorY = useMotionValue(-120);
-  const smoothX = useSpring(cursorX, { stiffness: 320, damping: 28, mass: 0.6 });
-  const smoothY = useSpring(cursorY, { stiffness: 320, damping: 28, mass: 0.6 });
-
-  const triggerEnter = () => {
-    if (enteredRef.current) return;
-    enteredRef.current = true;
-    if (soundOn) {
-      playCinemaEnter();
-    }
+  const finishIntro = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     onEnter();
   };
 
-  // Reset timeline whenever intro is shown (including Replay Intro)
-  useEffect(() => {
-    if (!visible) return;
-    enteredRef.current = false;
+  const beginReel = () => {
+    if (phase !== 'gate') return;
+    // Start procedural ambient studio music immediately on user gesture
+    musicEngine.play();
 
     if (reduced) {
-      setProgress(100);
-      setFrameIndex(REEL_FRAMES.length - 1);
-      setWordIndex(KINETIC_WORDS.length - 1);
-      setReady(true);
+      finishIntro();
       return;
     }
 
-    setProgress(0);
-    setFrameIndex(0);
-    setWordIndex(0);
-    setReady(false);
+    setPhase('playing');
+    requestAnimationFrame(() => setBarRunning(true));
+  };
 
-    const start = performance.now();
-    const REEL_DURATION = 2750; // 2.75s crisp video-like title reel
-    let rafId = 0;
+  // Reset state whenever intro becomes visible (including Replay Intro)
+  useEffect(() => {
+    if (!visible) return;
+    finishedRef.current = false;
+    setPhase('gate');
+    setTitleHit(false);
+    setBarRunning(false);
+  }, [visible]);
 
-    const tick = (now: number) => {
-      const elapsed = now - start;
-      setTimecode(formatTimecode(elapsed));
-
-      const raw = Math.min(1, elapsed / REEL_DURATION);
-      // Cubic ease-out progression so loading feels energetic & deliberate
-      const eased = 1 - Math.pow(1 - raw, 2.4);
-      const pct = Math.min(100, Math.round(eased * 100));
-      setProgress(pct);
-
-      // Act 1 -> Act 2 frame quick-cuts synced to progress
-      if (raw < 0.88) {
-        const nextFrame = Math.min(
-          REEL_FRAMES.length - 1,
-          Math.floor((raw / 0.88) * REEL_FRAMES.length)
-        );
-        setFrameIndex(nextFrame);
-      } else {
-        setFrameIndex(REEL_FRAMES.length - 1);
-      }
-
-      // Kinetic word sequence beats
-      if (raw < 0.25) setWordIndex(0);
-      else if (raw < 0.5) setWordIndex(1);
-      else if (raw < 0.75) setWordIndex(2);
-      else setWordIndex(3);
-
-      if (raw >= 1) {
-        setReady(true);
-      }
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [visible, reduced]);
-
-  // Lock body scroll & allow Enter / Space to enter cleanly
+  // Body scroll lock & keyboard shortcuts
   useEffect(() => {
     if (!visible) return;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+      if (phase === 'gate' && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
-        triggerEnter();
+        beginReel();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        finishIntro();
       }
     };
 
@@ -144,23 +124,196 @@ export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [visible, soundOn]);
+  }, [visible, phase, reduced]);
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduced || e.pointerType !== 'mouse') return;
-    if (!pointerActive) setPointerActive(true);
-    cursorX.set(e.clientX - 44);
-    cursorY.set(e.clientY - 44);
-  };
+  // Real-time Canvas 2D cinematic reel (particles + fractal lightning + camera shake + flash)
+  useEffect(() => {
+    if (!visible || phase !== 'playing' || reduced) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-  const handleToggleSound = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const next = setSoundEnabled(!soundOn);
-    setSoundOn(next);
-  };
+    let iw = window.innerWidth;
+    let ih = window.innerHeight;
+    let flakes: Ember[] = [];
+    let bolts: Bolt[] = [];
+    let flash = 0;
+    let strikeIdx = 0;
+    let rafId = 0;
+    let active = true;
 
-  const currentFrame = REEL_FRAMES[frameIndex] ?? REEL_FRAMES[REEL_FRAMES.length - 1];
-  const currentWord = KINETIC_WORDS[wordIndex] ?? KINETIC_WORDS[KINETIC_WORDS.length - 1];
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      iw = window.innerWidth;
+      ih = window.innerHeight;
+      canvas.width = Math.round(iw * dpr);
+      canvas.height = Math.round(ih * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = Math.min(200, Math.floor((iw * ih) / 7600));
+      flakes = Array.from({ length: count }, () => {
+        const z = Math.random();
+        return {
+          x: Math.random() * iw,
+          y: Math.random() * ih,
+          r: 0.55 + z * 2.1,
+          s: 0.55 + z * 2.2,
+          d: Math.random() * 6,
+          a: 0.22 + z * 0.65,
+          warm: Math.random() < 0.32,
+        };
+      });
+    };
+
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    const spawnStrike = (fx: number, big: boolean, now: number) => {
+      const x0 = fx * iw + (Math.random() - 0.5) * 64;
+      const x1 = big ? iw / 2 : x0 + (Math.random() - 0.5) * 170;
+      const y1 = big ? ih * 0.52 : ih * (0.44 + Math.random() * 0.26);
+
+      const main = subdivideBolt(x0, -12, x1, y1, ih * (big ? 0.2 : 0.15));
+      const paths: BoltPath[] = [{ pts: main, w: big ? 2.7 : 1.6 }];
+
+      main.forEach((pt, idx) => {
+        if (idx > 3 && idx < main.length - 4 && Math.random() < (big ? 0.1 : 0.055)) {
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          paths.push({
+            pts: subdivideBolt(
+              pt[0],
+              pt[1],
+              pt[0] + dir * ih * (0.1 + Math.random() * 0.18),
+              pt[1] + ih * (0.12 + Math.random() * 0.18),
+              ih * 0.07
+            ),
+            w: big ? 1.2 : 0.8,
+          });
+        }
+      });
+
+      bolts.push({ paths, born: now, life: big ? 680 : 390, big });
+      flash = big ? 1.0 : 0.55;
+      musicEngine.playLightningStrike(big);
+
+      if (big) {
+        setTitleHit(true);
+        window.setTimeout(() => {
+          if (active) flash = 0.82;
+        }, 120);
+        window.setTimeout(() => {
+          if (active) flash = 0.45;
+        }, 260);
+      }
+    };
+
+    const drawBolt = (b: Bolt, now: number): boolean => {
+      const age = now - b.born;
+      const alpha = 1 - age / b.life;
+      if (alpha <= 0) return false;
+      const flicker = age % 115 < 58 ? 1 : 0.52;
+      const a = alpha * flicker;
+
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      for (const { pts, w } of b.paths) {
+        const layers: Array<[number, string]> = [
+          [w * 9.5, `rgba(235, 94, 40, ${0.18 * a})`],
+          [w * 3.6, `rgba(244, 116, 66, ${0.55 * a})`],
+          [w, `rgba(255, 248, 242, ${a})`],
+        ];
+        for (const [lw, stroke] of layers) {
+          ctx.lineWidth = lw;
+          ctx.strokeStyle = stroke;
+          ctx.beginPath();
+          pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+          ctx.stroke();
+        }
+      }
+      return true;
+    };
+
+    const start = performance.now();
+
+    const loop = (now: number) => {
+      if (!active) return;
+      const t = now - start;
+
+      ctx.clearRect(0, 0, iw, ih);
+      ctx.save();
+
+      // Tactile micro camera shake on strike peaks
+      if (flash > 0.38) {
+        ctx.translate((Math.random() - 0.5) * flash * 7, (Math.random() - 0.5) * flash * 4.5);
+      }
+
+      // Drifting studio dust / ember particles
+      const fadeIn = Math.min(1, t / 480);
+      for (const f of flakes) {
+        f.y += f.s;
+        f.x += Math.sin(t / 780 + f.d) * 0.45 + 0.3;
+        if (f.y > ih + 6) {
+          f.y = -6;
+          f.x = Math.random() * iw;
+        }
+        if (f.x > iw + 6) f.x = -6;
+
+        ctx.globalAlpha = Math.min(1, f.a + flash * 0.45) * fadeIn;
+        ctx.fillStyle = f.warm ? '#F47442' : '#F4F1EA';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Spawn scripted energy strikes
+      while (strikeIdx < STRIKE_TIMELINE.length && t >= STRIKE_TIMELINE[strikeIdx][0]) {
+        const [, fx, big] = STRIKE_TIMELINE[strikeIdx++];
+        spawnStrike(fx, big, now);
+      }
+
+      // Draw active fractal energy bolts with additive lighting
+      ctx.globalCompositeOperation = 'lighter';
+      bolts = bolts.filter((b) => drawBolt(b, now));
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Studio rim flash wash
+      if (flash > 0.01) {
+        const grad = ctx.createRadialGradient(iw / 2, 0, 0, iw / 2, 0, ih * 1.05);
+        grad.addColorStop(0, `rgba(255, 224, 204, ${flash * 0.42})`);
+        grad.addColorStop(0.55, `rgba(235, 94, 40, ${flash * 0.16})`);
+        grad.addColorStop(1, 'rgba(11, 11, 10, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-24, -24, iw + 48, ih + 48);
+        flash *= 0.89;
+      }
+
+      ctx.restore();
+
+      if (t >= REEL_DURATION_MS) {
+        finishIntro();
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    rafId = window.requestAnimationFrame(loop);
+
+    // Safety fallback timer in case background tab throttles rAF
+    const safetyTimer = window.setTimeout(() => {
+      if (active) finishIntro();
+    }, 6200);
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(safetyTimer);
+      window.removeEventListener('resize', resize);
+    };
+  }, [visible, phase, reduced]);
 
   return (
     <AnimatePresence>
@@ -168,204 +321,147 @@ export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label="Cinematic intro — click anywhere to enter luongkun.cv"
-          onClick={triggerEnter}
-          onPointerMove={handlePointerMove}
-          onPointerLeave={() => setPointerActive(false)}
+          aria-label="Studio intro — click anywhere to enter luongkun.cv"
           initial={{ opacity: 1 }}
           exit={
             reduced
-              ? { opacity: 0 }
-              : {
-                  clipPath: 'inset(0 0 100% 0)',
-                  transition: { duration: 0.72, ease: [0.77, 0, 0.175, 1] },
-                }
+              ? { opacity: 0, transition: { duration: 0.25 } }
+              : { opacity: 0, transition: { duration: 0.85, ease: [0.77, 0, 0.175, 1] } }
           }
-          style={{ clipPath: 'inset(0 0 0% 0)' }}
-          className="no-print fixed inset-0 z-[80] flex cursor-pointer flex-col justify-between overflow-hidden bg-[#0B0B0A] text-[#F4F1EA] select-none"
+          style={{
+            background:
+              'radial-gradient(125% 82% at 50% -10%, rgba(235, 94, 40, 0.17) 0%, #140D0B 34%, #0B0B0A 72%)',
+          }}
+          className="no-print fixed inset-0 z-[80] overflow-hidden text-[#F4F1EA] select-none"
         >
-          {/* Ambient directional warm studio glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(circle at 68% 42%, rgba(235,94,40,0.16) 0%, rgba(235,94,40,0.03) 42%, rgba(11,11,10,0) 72%)',
-            }}
-          />
+          {/* Real-time 60/120fps Canvas Stage */}
+          <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
 
-          {/* Top Cinema Letterbox Bar */}
-          <div className="relative z-20 flex items-center justify-between border-b border-[rgba(244,241,234,0.11)] bg-[#0B0B0A]/90 px-5 py-4 sm:px-10">
-            <div className="flex items-center gap-3">
-              <span className="flex h-7 w-7 items-center justify-center rounded border border-[rgba(244,241,234,0.18)] bg-[#131311]">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M3 2.5H5.5V11H12.5V13.5H3V2.5Z" fill="#F4F1EA" />
-                  <circle cx="11.5" cy="4.5" r="2" fill="#EB5E28" />
-                </svg>
-              </span>
-              <span className="font-mono-data text-xs tracking-[0.06em] text-[#F4F1EA] uppercase">
-                {SITE_META.handle} · REEL 2026
-              </span>
-            </div>
+          {/* STAGE 1: CLICK GATE (Pulsing crisp SVG ring + CLICK TO ENTER) */}
+          <AnimatePresence>
+            {phase === 'gate' && (
+              <motion.div
+                key="intro-gate"
+                onClick={beginReel}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1] }}
+                className="absolute inset-0 z-20 flex cursor-pointer flex-col items-center justify-center gap-7 px-6 text-center"
+              >
+                {/* Crisp vector-effect non-scaling-stroke SVG pulse ring */}
+                <span className="gate-ring relative block h-[72px] w-[72px]">
+                  <svg
+                    viewBox="0 0 100 100"
+                    className="absolute inset-0 h-full w-full overflow-visible"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="48"
+                      fill="rgba(235, 94, 40, 0.08)"
+                      stroke="rgba(244, 241, 234, 0.55)"
+                      strokeWidth="1.5"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="48"
+                      fill="none"
+                      stroke="rgba(235, 94, 40, 0.78)"
+                      strokeWidth="1.5"
+                      vectorEffect="non-scaling-stroke"
+                      className="gate-wave-circle"
+                    />
+                  </svg>
+                  <span className="absolute top-1/2 left-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F4F1EA] shadow-[0_0_16px_#EB5E28]" />
+                </span>
 
-            <div className="flex items-center gap-4">
-              <div className="hidden items-center gap-2 font-mono-data text-xs text-[#A5A196] sm:flex">
-                <span
-                  className={`h-2 w-2 rounded-full bg-[#EB5E28] ${ready ? '' : 'animate-pulse'}`}
-                  aria-hidden="true"
+                <div className="space-y-2.5">
+                  <p className="gate-label font-mono-data pl-[0.42em] text-xs font-medium tracking-[0.42em] text-[#EB5E28] uppercase sm:text-[13px]">
+                    Click to Enter
+                  </p>
+                  <p className="font-mono-data text-[11px] tracking-[0.14em] text-[#A5A196] uppercase">
+                    {SITE_META.handle} · Studio Reel &amp; Ambient Audio
+                  </p>
+                </div>
+
+                {/* Unobtrusive direct skip for returning visitors */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    finishIntro();
+                  }}
+                  className="font-mono-data absolute bottom-7 cursor-pointer border-0 bg-transparent px-4 py-2 text-[11px] tracking-[0.22em] text-[#7C786E] uppercase transition-colors duration-200 hover:text-[#F4F1EA]"
+                >
+                  Skip Intro
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* STAGE 2: CINEMATIC TITLE REVEAL ON BIG CENTER STRIKE */}
+          {phase === 'playing' && (
+            <>
+              <motion.div
+                exit={{ scale: 1.24, opacity: 0 }}
+                transition={{ duration: 0.78, ease: [0.77, 0, 0.175, 1] }}
+                className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 px-5 text-center"
+              >
+                <div
+                  className={`intro-title flex flex-wrap justify-center font-display text-[clamp(2.8rem,12.5vw,9.2rem)] leading-[0.98] font-bold tracking-[-0.04em] text-[#F4F1EA] ${
+                    titleHit ? 'is-hit' : ''
+                  }`}
+                >
+                  {TITLE_CHARS.map((ch, idx) => (
+                    <span
+                      key={`${ch}-${idx}`}
+                      style={{ '--i': idx } as React.CSSProperties}
+                      className={
+                        ch === '.'
+                          ? 'text-[#EB5E28]'
+                          : ch === ' '
+                            ? 'w-[0.28em]'
+                            : undefined
+                      }
+                    >
+                      {ch === ' ' ? '\u00A0' : ch}
+                    </span>
+                  ))}
+                </div>
+
+                <p
+                  className={`font-mono-data pl-[0.42em] text-xs tracking-[0.42em] text-[#EB5E28] uppercase transition-opacity duration-700 ${
+                    titleHit ? 'opacity-100 delay-300' : 'opacity-0'
+                  }`}
+                >
+                  Welcome to the Studio
+                </p>
+              </motion.div>
+
+              {/* Bottom hairline progress bar (4.1s GPU scaleX) */}
+              <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-20 h-[2px] bg-[rgba(244,241,234,0.1)]">
+                <div
+                  className="h-full origin-left bg-gradient-to-r from-transparent via-[#EB5E28] to-[#F4F1EA] transition-transform ease-linear"
+                  style={{
+                    transitionDuration: `${REEL_DURATION_MS}ms`,
+                    transform: barRunning ? 'scaleX(1)' : 'scaleX(0)',
+                  }}
                 />
-                <span>24FPS</span>
-                <span className="text-[#F4F1EA]">{timecode}</span>
               </div>
 
+              {/* Skip button during reel */}
               <button
                 type="button"
-                onClick={handleToggleSound}
-                aria-pressed={soundOn}
-                aria-label={soundOn ? 'Mute intro audio' : 'Enable intro audio'}
-                className="pressable inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311] px-3 text-[11px] font-medium text-[#F4F1EA] hover:border-[#EB5E28]"
+                onClick={finishIntro}
+                className="font-mono-data absolute bottom-7 left-1/2 z-20 -translate-x-1/2 cursor-pointer border-0 bg-transparent px-4 py-2 text-[11px] tracking-[0.24em] text-[#A5A196] uppercase transition-colors duration-200 hover:text-[#EB5E28]"
               >
-                {soundOn ? (
-                  <Volume2 className="h-3.5 w-3.5 text-[#EB5E28]" />
-                ) : (
-                  <VolumeX className="h-3.5 w-3.5 text-[#A5A196]" />
-                )}
-                <span>{soundOn ? 'Audio On' : 'Audio Off'}</span>
+                Skip
               </button>
-            </div>
-          </div>
-
-          {/* Center 16:9 Cinema Stage — Video-like Quick-Cut Reel + Title Sequence */}
-          <div className="relative z-10 mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-center justify-center px-5 py-6 sm:px-10">
-            <div className="relative w-full overflow-hidden rounded-2xl border border-[rgba(244,241,234,0.14)] bg-[#121210] shadow-[0_32px_90px_rgba(0,0,0,0.8)]">
-              <div className="relative aspect-[16/9] max-h-[58vh] w-full overflow-hidden">
-                {/* Rapid-Cut Film Frames with smooth scale & clip-path transition */}
-                <AnimatePresence mode="sync">
-                  <motion.img
-                    key={currentFrame.src}
-                    src={currentFrame.src}
-                    alt=""
-                    initial={reduced ? { opacity: 0.4 } : { opacity: 0.35, scale: 1.09 }}
-                    animate={
-                      ready && !reduced
-                        ? { opacity: 0.72, scale: 1.02 }
-                        : { opacity: 0.65, scale: 1.0 }
-                    }
-                    exit={{ opacity: 0 }}
-                    transition={{
-                      duration: ready ? 2.4 : 0.48,
-                      ease: [0.23, 1, 0.32, 1],
-                    }}
-                    className="absolute inset-0 h-full w-full object-cover object-center"
-                  />
-                </AnimatePresence>
-
-                {/* Cinema Chiaroscuro Vignette */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0A]/90 via-[#0B0B0A]/35 to-[#0B0B0A]/60"
-                />
-
-                {/* Architectural Viewfinder Corner Marks */}
-                <div aria-hidden="true" className="pointer-events-none absolute inset-4 sm:inset-6">
-                  <span className="absolute top-0 left-0 h-4 w-4 border-t border-l border-[rgba(244,241,234,0.4)]" />
-                  <span className="absolute top-0 right-0 h-4 w-4 border-t border-r border-[rgba(244,241,234,0.4)]" />
-                  <span className="absolute bottom-0 left-0 h-4 w-4 border-b border-l border-[rgba(244,241,234,0.4)]" />
-                  <span className="absolute right-0 bottom-0 h-4 w-4 border-r border-b border-[rgba(244,241,234,0.4)]" />
-                </div>
-
-                {/* Top-left scene label inside viewfinder */}
-                <div className="absolute top-7 left-7 hidden items-center gap-2 font-mono-data text-[11px] tracking-[0.08em] text-[#D4D0C5] sm:flex sm:top-9 sm:left-9">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#EB5E28]" aria-hidden="true" />
-                  <span>{currentFrame.tag}</span>
-                </div>
-
-                {/* Center Kinetic Film Title Sequence */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-                  <div className="overflow-hidden py-1">
-                    <AnimatePresence mode="wait">
-                      <motion.p
-                        key={currentWord}
-                        initial={reduced ? { opacity: 0 } : { y: '95%', opacity: 0 }}
-                        animate={{ y: '0%', opacity: 1 }}
-                        exit={reduced ? { opacity: 0 } : { y: '-95%', opacity: 0 }}
-                        transition={{ duration: 0.34, ease: [0.23, 1, 0.32, 1] }}
-                        className="font-display text-[clamp(2.4rem,8vw,6.2rem)] leading-[0.94] font-bold tracking-[-0.035em] text-[#F4F1EA]"
-                      >
-                        {currentWord}
-                        {wordIndex === KINETIC_WORDS.length - 1 && (
-                          <span className="text-[#EB5E28]">.</span>
-                        )}
-                      </motion.p>
-                    </AnimatePresence>
-                  </div>
-
-                  <motion.p
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: ready ? 1 : 0.72, y: 0 }}
-                    transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-                    className="mt-3 text-sm font-medium tracking-[0.02em] text-[#D4D0C5] sm:text-base"
-                  >
-                    {SITE_META.role} — {SITE_META.location}
-                  </motion.p>
-
-                  {/* Interactive Click-to-Enter Pill */}
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.94 }}
-                    animate={{
-                      opacity: ready ? 1 : 0.65,
-                      scale: ready ? 1 : 0.97,
-                    }}
-                    transition={{ duration: 0.36, ease: [0.23, 1, 0.32, 1] }}
-                    className="mt-7"
-                  >
-                    <span
-                      className={`pressable inline-flex min-h-[46px] items-center gap-3 rounded-full border px-6 text-xs font-semibold tracking-[0.08em] uppercase transition-colors duration-200 sm:text-sm ${
-                        ready
-                          ? 'border-[#EB5E28] bg-[#EB5E28] text-[#0B0B0A] shadow-[0_14px_38px_rgba(235,94,40,0.35)]'
-                          : 'border-[rgba(244,241,234,0.22)] bg-[#0B0B0A]/75 text-[#F4F1EA]'
-                      }`}
-                    >
-                      <span>{ready ? 'Click anywhere to enter' : 'Loading studio reel'}</span>
-                      <span className="font-mono-data">{String(progress).padStart(3, '0')}%</span>
-                    </span>
-                  </motion.div>
-                </div>
-              </div>
-
-              {/* Film Scrub Progress Bar (pure GPU scaleX) */}
-              <div className="relative h-1 w-full bg-[#1C1C19]">
-                <div
-                  className="h-full origin-left bg-[#EB5E28] transition-transform duration-100 ease-out"
-                  style={{ transform: `scaleX(${progress / 100})` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Cinema Letterbox Strip */}
-          <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(244,241,234,0.11)] bg-[#0B0B0A]/90 px-5 py-4 text-xs text-[#A5A196] sm:px-10">
-            <span className="font-mono-data">
-              {ready ? 'READY · CLICK ANYWHERE OR PRESS ENTER' : 'BUFFERING COMPOSITOR & ASSETS...'}
-            </span>
-            <span className="font-mono-data text-[#F4F1EA]">
-              {String(progress).padStart(3, '0')} / 100
-            </span>
-          </div>
-
-          {/* Spring-Tracked Circular "ENTER" Cursor Reticle (desktop pointer-fine only) */}
-          {!reduced && pointerActive && (
-            <motion.div
-              aria-hidden="true"
-              style={{ x: smoothX, y: smoothY }}
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.7 }}
-              transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-              className="pointer-events-none fixed top-0 left-0 z-30 hidden h-[88px] w-[88px] items-center justify-center rounded-full border border-[#EB5E28] bg-[#EB5E28]/16 text-[11px] font-semibold tracking-[0.12em] text-[#F4F1EA] uppercase backdrop-blur-xs lg:flex"
-            >
-              Enter
-            </motion.div>
+            </>
           )}
         </motion.div>
       )}

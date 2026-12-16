@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { AboutProfileSection } from './components/AboutProfileSection';
 import { WorkShowcase } from './components/WorkShowcase';
 import { ArchiveIndex } from './components/ArchiveIndex';
 import { CraftLab } from './components/CraftLab';
@@ -10,6 +11,8 @@ import { CaseStudyDrawer } from './components/CaseStudyDrawer';
 import { CommandPalette } from './components/CommandPalette';
 import { ResumeModal } from './components/ResumeModal';
 import { CinematicIntro } from './components/CinematicIntro';
+import { FloatingMusicPlayer } from './components/FloatingMusicPlayer';
+import { CustomCursor } from './components/CustomCursor';
 import { Toast, type ToastMessage } from './components/Toast';
 import { SITE_META, type ProjectItem } from './data/portfolio';
 import { playDrawerOpen, playSuccess } from './utils/sound';
@@ -76,6 +79,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0B0B0A] text-[#F4F1EA]">
+      <CustomCursor />
       <CinematicIntro visible={introVisible} onEnter={handleEnterFromIntro} />
 
       <div className="no-print">
@@ -83,6 +87,7 @@ export default function App() {
 
         <main id="main-content">
           <Hero key={heroReplayKey} onCopyEmail={handleCopyEmail} />
+          <AboutProfileSection onOpenResume={handleOpenResume} />
           <WorkShowcase onSelectProject={handleSelectProject} />
           <ArchiveIndex />
           <CraftLab />
@@ -110,6 +115,7 @@ export default function App() {
           onCopyEmail={handleCopyEmail}
         />
 
+        <FloatingMusicPlayer visible={!introVisible} />
         <Toast toast={toast} onDismiss={() => setToast(null)} />
       </div>
 

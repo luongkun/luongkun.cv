@@ -45,6 +45,13 @@ export function CommandPalette({
 
     return [
       {
+        id: 'nav-about',
+        label: 'Jump to Profile & Gaming ID Dossier',
+        group: 'Navigation',
+        icon: 'section',
+        run: () => jump('#about'),
+      },
+      {
         id: 'nav-work',
         label: 'Jump to Selected Work',
         group: 'Navigation',

@@ -41,7 +41,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
 
   return (
     <div
-      className="pointer-events-none fixed right-5 bottom-5 left-5 z-[65] flex justify-end sm:left-auto"
+      className="pointer-events-none fixed top-20 right-5 left-5 z-[65] flex justify-end sm:left-auto"
       aria-live="polite"
       aria-atomic="true"
     >
@@ -49,9 +49,9 @@ export function Toast({ toast, onDismiss }: ToastProps) {
         {toast && (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            initial={{ opacity: 0, y: -14, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.96 }}
+            exit={{ opacity: 0, y: -10, scale: 0.96 }}
             transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-[rgba(235,94,40,0.38)] bg-[#141411] px-4 py-3.5 text-[#F4F1EA] shadow-[0_22px_50px_rgba(0,0,0,0.85)]"
           >

@@ -284,6 +284,240 @@ textarea {
   .card-lift {
     transition: none;
   }
+
+  .gate-wave-circle,
+  .gate-label,
+  .avatar-orbit-ring,
+  .eq-bars i {
+    animation: none !important;
+  }
+
+  .bio-word {
+    opacity: 1 !important;
+    transform: none !important;
+    color: inherit !important;
+    transition: none !important;
+  }
+}
+
+/* ============ CLICK GATE + CANVAS INTRO TITLE ============ */
+.gate-wave-circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gateWavePulse 2.3s var(--ease-out) infinite;
+}
+
+@keyframes gateWavePulse {
+  0% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+.gate-label {
+  animation: gateTextPulse 2.3s ease-in-out infinite;
+}
+
+@keyframes gateTextPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.intro-title span {
+  display: inline-block;
+  opacity: 0;
+  transform: scale(1.42);
+  filter: blur(14px);
+}
+
+.intro-title.is-hit span {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+  transition:
+    opacity 540ms var(--ease-out) calc(var(--i) * 42ms),
+    transform 540ms var(--ease-out) calc(var(--i) * 42ms),
+    filter 540ms var(--ease-out) calc(var(--i) * 42ms);
+  text-shadow:
+    0 0 28px rgba(235, 94, 40, 0.55),
+    0 0 72px rgba(235, 94, 40, 0.28);
+}
+
+/* ============ GAMING BIO: WORD REVEAL + ROTATING AVATAR RING ============ */
+.bio-word {
+  display: inline-block;
+  margin-right: 0.25em;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  color: #EB5E28;
+  transition:
+    opacity 520ms var(--ease-out),
+    transform 520ms var(--ease-out),
+    color 900ms ease;
+}
+
+.bio-word.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  color: inherit;
+}
+
+.avatar-orbit-ring {
+  position: absolute;
+  inset: -7px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 48%, #EB5E28 80%, #F4F1EA 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  animation: orbitSpin 6.5s linear infinite;
+}
+
+@keyframes orbitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============ CARD POINTER SPOTLIGHT (pointer-fine only) ============ */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(235, 94, 40, 0.14),
+    transparent 70%
+  );
+  transition: opacity 280ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card:hover::before {
+    opacity: 1;
+  }
+}
+
+/* ============ FLOATING MUSIC PLAYER EQUALIZER ============ */
+.eq-bars i {
+  display: block;
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: #EB5E28;
+  transform: scaleY(0.24);
+  transform-origin: bottom;
+}
+
+.eq-bars.is-playing i {
+  animation: eqBounce 0.72s ease-in-out infinite alternate;
+}
+
+.eq-bars.is-playing i:nth-child(2) {
+  animation-duration: 0.56s;
+  animation-delay: -0.22s;
+}
+
+.eq-bars.is-playing i:nth-child(3) {
+  animation-duration: 0.88s;
+  animation-delay: -0.42s;
+}
+
+.eq-bars.is-playing i:nth-child(4) {
+  animation-duration: 0.64s;
+  animation-delay: -0.12s;
+}
+
+@keyframes eqBounce {
+  from {
+    transform: scaleY(0.22);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ============ ZERO-LAG SVG CUSTOM CURSOR (pointer-fine desktop only) ============ */
+#studio-cursor-dot,
+#studio-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  pointer-events: none;
+  border-radius: 9999px;
+  opacity: 0;
+}
+
+#studio-cursor-dot {
+  width: 5px;
+  height: 5px;
+  background: #F4F1EA;
+  transition: opacity 180ms ease, width 180ms var(--ease-out), height 180ms var(--ease-out);
+}
+
+#studio-cursor-ring {
+  width: 34px;
+  height: 34px;
+  transition:
+    opacity 180ms ease,
+    width 200ms var(--ease-out),
+    height 200ms var(--ease-out),
+    background-color 180ms ease;
+}
+
+#studio-cursor-ring circle {
+  stroke: rgba(244, 241, 234, 0.52);
+  transition: stroke 180ms ease;
+}
+
+html.custom-cursor.cursor-visible #studio-cursor-dot,
+html.custom-cursor.cursor-visible #studio-cursor-ring {
+  opacity: 1;
+}
+
+html.custom-cursor,
+html.custom-cursor * {
+  cursor: none !important;
+}
+
+html.custom-cursor.cursor-interactive #studio-cursor-ring {
+  width: 52px;
+  height: 52px;
+  background-color: rgba(235, 94, 40, 0.11);
+}
+
+html.custom-cursor.cursor-interactive #studio-cursor-ring circle {
+  stroke: rgba(235, 94, 40, 0.92);
+}
+
+html.custom-cursor.cursor-interactive #studio-cursor-dot {
+  width: 4px;
+  height: 4px;
+  background: #EB5E28;
+}
+
+html.custom-cursor.cursor-pressed #studio-cursor-ring {
+  width: 24px;
+  height: 24px;
+  background-color: rgba(235, 94, 40, 0.22);
 }
 
 /* ATS-clean single-page executive CV print layout */

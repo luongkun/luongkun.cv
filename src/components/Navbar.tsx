@@ -10,6 +10,7 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
+  { label: 'Profile', href: '#about' },
   { label: 'Work', href: '#work' },
   { label: 'Archive', href: '#archive' },
   { label: 'Craft Lab', href: '#craft' },

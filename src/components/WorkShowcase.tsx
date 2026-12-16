@@ -53,6 +53,14 @@ function RevealPlate({ src, alt, aspectClass }: RevealPlateProps) {
 export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
   const [flagship, second, third, fourth] = PROJECTS;
 
+  const handleCardPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
   return (
     <section
       id="work"
@@ -77,7 +85,10 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
         {/* Asymmetric Editorial Composition */}
         <div className="space-y-8">
           {/* 1. Flagship Full-Width 7 / 5 Feature */}
-          <article className="card-lift group rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 lg:p-8">
+          <article
+            onPointerMove={handleCardPointerMove}
+            className="spotlight-card card-lift group rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 lg:p-8"
+          >
             <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-7">
                 <button
@@ -161,7 +172,8 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
             ].map(({ project, spanClass, aspect }) => (
               <article
                 key={project.id}
-                className={`card-lift group flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 ${spanClass}`}
+                onPointerMove={handleCardPointerMove}
+                className={`spotlight-card card-lift group flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 ${spanClass}`}
               >
                 <div className="space-y-6">
                   <button
@@ -221,7 +233,10 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
           </div>
 
           {/* 4. Mirrored 5 / 7 Editorial Closing Feature */}
-          <article className="card-lift group rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 lg:p-8">
+          <article
+            onPointerMove={handleCardPointerMove}
+            className="spotlight-card card-lift group rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 lg:p-8"
+          >
             <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
               <div className="order-2 flex flex-col justify-between space-y-6 lg:order-1 lg:col-span-5">
                 <div className="space-y-4">
