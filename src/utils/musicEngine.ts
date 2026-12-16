@@ -92,6 +92,8 @@ type Listener = (snap: MusicSnapshot) => void;
 class StudioMusicEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private freqBins: Uint8Array<ArrayBuffer> | null = null;
   private delayNode: DelayNode | null = null;
   private stepTimer = 0;
   private clockTimer = 0;
@@ -154,10 +156,17 @@ class StudioMusicEngine {
       fb.connect(delay);
       delayFilter.connect(master);
 
-      master.connect(ctx.destination);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.smoothingTimeConstant = 0.82;
+
+      master.connect(analyser);
+      analyser.connect(ctx.destination);
 
       this.ctx = ctx;
       this.masterGain = master;
+      this.analyser = analyser;
+      this.freqBins = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
       this.delayNode = delay;
     }
 
@@ -233,6 +242,22 @@ class StudioMusicEngine {
     this.muted = !this.muted;
     this.applyGain();
     this.emit();
+  }
+
+  /**
+   * Returns normalized 0..1 bass/low-mid audio energy from the live WebAudio AnalyserNode
+   * for zero-allocation audio-reactive 3D visuals.
+   */
+  getAudioEnergy(): number {
+    if (!this.playing || this.muted || !this.analyser || !this.freqBins) return 0;
+    this.analyser.getByteFrequencyData(this.freqBins);
+    // Average lower 10 bins (sub-bass, kick, warm chord fundamentals)
+    const count = Math.min(10, this.freqBins.length);
+    let sum = 0;
+    for (let i = 0; i < count; i++) {
+      sum += this.freqBins[i];
+    }
+    return Math.min(1, sum / (count * 255) * 1.45);
   }
 
   /** Synthesizes a subtle cinematic energy strike swell synced to intro lightning */

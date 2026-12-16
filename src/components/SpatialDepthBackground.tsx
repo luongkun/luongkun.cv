@@ -1,142 +1,363 @@
 import { useEffect, useRef } from 'react';
+import { musicEngine } from '../utils/musicEngine';
 
-interface Vec3 {
-  x: number;
-  y: number;
-  z: number;
+const VERTEX_SHADER_SRC = `
+attribute vec2 aPos;
+void main() {
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT_SHADER_SRC = `
+precision highp float;
+
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec2 uMouse;
+uniform float uScroll;
+uniform float uScrollRaw;
+uniform float uAudio;
+
+// True linear-space colors (calibrated for gamma 2.2 output -> rich Obsidian #090908 + Vermilion #EB5E28)
+const vec3 COL_VOID = vec3(0.0028, 0.0026, 0.0024);
+const vec3 COL_BASALT = vec3(0.015, 0.011, 0.009);
+const vec3 COL_VERMILION = vec3(0.84, 0.115, 0.022);
+const vec3 COL_EMBER = vec3(0.98, 0.27, 0.055);
+const vec3 COL_ALABASTER = vec3(0.88, 0.85, 0.79);
+
+mat2 rot(float a) {
+  float c = cos(a);
+  float s = sin(a);
+  return mat2(c, -s, s, c);
 }
 
-interface Polyhedron {
-  x: number;
-  y: number;
-  z: number;
-  size: number;
-  rx: number;
-  ry: number;
-  rz: number;
-  vrx: number;
-  vry: number;
-  vrz: number;
-  kind: 'cube' | 'octa';
-  warm: boolean;
+// Smooth polynomial union for liquid chrome / molten obsidian metaball fusion
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-interface DepthParticle {
-  x: number;
-  y: number;
-  z: number;
-  r: number;
-  vx: number;
-  vy: number;
-  warm: boolean;
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
 }
 
-// Unit cube geometry (vertices, quad faces, edges)
-const CUBE_VERTS: Vec3[] = [
-  { x: -1, y: -1, z: -1 },
-  { x: 1, y: -1, z: -1 },
-  { x: 1, y: 1, z: -1 },
-  { x: -1, y: 1, z: -1 },
-  { x: -1, y: -1, z: 1 },
-  { x: 1, y: -1, z: 1 },
-  { x: 1, y: 1, z: 1 },
-  { x: -1, y: 1, z: 1 },
-];
-
-const CUBE_FACES: number[][] = [
-  [0, 3, 2, 1], // front (-z)
-  [4, 5, 6, 7], // back (+z)
-  [0, 1, 5, 4], // top (-y)
-  [3, 7, 6, 2], // bottom (+y)
-  [0, 4, 7, 3], // left (-x)
-  [1, 2, 6, 5], // right (+x)
-];
-
-const CUBE_EDGES: Array<[number, number]> = [
-  [0, 1], [1, 2], [2, 3], [3, 0],
-  [4, 5], [5, 6], [6, 7], [7, 4],
-  [0, 4], [1, 5], [2, 6], [3, 7],
-];
-
-// Unit octahedron geometry (vertices, triangular faces, edges)
-const OCTA_VERTS: Vec3[] = [
-  { x: 0, y: -1.32, z: 0 }, // 0: top
-  { x: 0, y: 1.32, z: 0 },  // 1: bottom
-  { x: 1, y: 0, z: 0 },     // 2: right
-  { x: -1, y: 0, z: 0 },    // 3: left
-  { x: 0, y: 0, z: -1 },    // 4: front
-  { x: 0, y: 0, z: 1 },     // 5: back
-];
-
-const OCTA_FACES: number[][] = [
-  [0, 4, 2],
-  [0, 2, 5],
-  [0, 5, 3],
-  [0, 3, 4],
-  [1, 2, 4],
-  [1, 5, 2],
-  [1, 3, 5],
-  [1, 4, 3],
-];
-
-const OCTA_EDGES: Array<[number, number]> = [
-  [0, 2], [0, 3], [0, 4], [0, 5],
-  [1, 2], [1, 3], [1, 4], [1, 5],
-  [2, 4], [4, 3], [3, 5], [5, 2],
-];
-
-// Normalized directional studio key light (warm upper-right front)
-const LIGHT_DIR: Vec3 = (() => {
-  const lx = 0.58;
-  const ly = -0.62;
-  const lz = -0.53;
-  const len = Math.hypot(lx, ly, lz);
-  return { x: lx / len, y: ly / len, z: lz / len };
-})();
-
-function rotatePoint(v: Vec3, rx: number, ry: number, rz: number): Vec3 {
-  const cx = Math.cos(rx);
-  const sx = Math.sin(rx);
-  const y1 = v.y * cx - v.z * sx;
-  const z1 = v.y * sx + v.z * cx;
-  const x1 = v.x;
-
-  const cy = Math.cos(ry);
-  const sy = Math.sin(ry);
-  const x2 = x1 * cy + z1 * sy;
-  const z2 = -x1 * sy + z1 * cy;
-  const y2 = y1;
-
-  const cz = Math.cos(rz);
-  const sz = Math.sin(rz);
-  return {
-    x: x2 * cz - y2 * sz,
-    y: x2 * sz + y2 * cz,
-    z: z2,
-  };
+// Sculpted undulating dark basalt wave sea beneath the floating sculpture
+float terrainHeight(vec2 xz) {
+  vec2 p = xz * 0.22 + vec2(0.0, -uScrollRaw * 0.52 - uTime * 0.07);
+  float w1 = sin(p.x * 1.35 + sin(p.y * 0.85) * 1.1) * 0.42;
+  float w2 = cos(p.y * 1.25 - cos(p.x * 1.05) * 0.9) * 0.34;
+  float w3 = sin((p.x + p.y) * 2.1 + uTime * 0.2) * 0.12;
+  return (w1 + w2 + w3) * (0.58 + uAudio * 0.16);
 }
 
-function cross(a: Vec3, b: Vec3): Vec3 {
-  return {
-    x: a.y * b.z - a.z * b.y,
-    y: a.z * b.x - a.x * b.z,
-    z: a.x * b.y - a.y * b.x,
-  };
+// Central organic-architectural sculpture:
+// Seamless integer-twist obsidian Möbius ribbon fused with orbiting liquid metal droplets
+float sdSculpture(vec3 p) {
+  float t = uTime * 0.38;
+
+  // Balanced editorial framing: drifts gently left/right across scroll rhythm without crowding text
+  vec3 q = p - vec3(
+    sin(uScroll * 6.28318 + 0.65) * 0.58,
+    sin(t * 0.8) * 0.14 + 0.12,
+    0.0
+  );
+
+  vec3 qt = q;
+  qt.xz *= rot(t * 0.28 + uScrollRaw * 0.58);
+  qt.xy *= rot(0.38 + sin(t * 0.42) * 0.14);
+  qt.yz *= rot(0.32 + cos(t * 0.35) * 0.12);
+
+  // Seamless integer-multiple twist (2.0 * 2*PI = exact full revolutions -> 0 branch-cut seam)
+  float majorR = 1.46 + sin(t * 0.65) * 0.04 + uAudio * 0.06;
+  float ringAngle = atan(qt.z, qt.x);
+  vec2 tube = vec2(length(qt.xz) - majorR, qt.y);
+  tube *= rot(ringAngle * 2.0 + t * 0.45);
+
+  // Sculpted beveled-elliptical liquid-obsidian ribbon cross-section
+  vec2 scaledTube = vec2(tube.x * 1.48, tube.y * 0.66);
+  float dRibbon = length(scaledTube) - (0.27 + uAudio * 0.028);
+
+  // Secondary inner counter-rotating molten dark-chrome ring
+  vec3 qi = q;
+  qi.yz *= rot(-t * 0.44 + 0.85);
+  qi.xz *= rot(t * 0.24 - uScrollRaw * 0.42);
+  vec2 innerTube = vec2(length(qi.xz) - 0.84, qi.y);
+  float dInner = length(innerTube) - (0.115 + uAudio * 0.02);
+
+  float d = smin(dRibbon, dInner, 0.34);
+
+  // 4 orbiting liquid obsidian droplets that stretch, fuse, and detach cleanly
+  vec3 b1 = vec3(cos(t * 0.88) * 1.72, sin(t * 1.08) * 0.78, sin(t * 0.7) * 1.1);
+  vec3 b2 = vec3(sin(t * 0.64 + 2.1) * 1.56, cos(t * 0.8 + 1.2) * 0.92, cos(t * 0.9) * 1.22);
+  vec3 b3 = vec3(cos(t * 0.52 + 4.2) * 1.18, sin(t * 0.72 + 3.1) * 1.12, sin(t * 0.58 + 1.5) * 0.84);
+  vec3 b4 = vec3(uMouse.x * 1.75, -uMouse.y * 1.12 + 0.08, 0.6 + sin(t * 0.55) * 0.24);
+
+  d = smin(d, length(q - b1) - (0.40 + uAudio * 0.045), 0.56);
+  d = smin(d, length(q - b2) - 0.34, 0.52);
+  d = smin(d, length(q - b3) - 0.30, 0.46);
+  d = smin(d, length(q - b4) - 0.27, 0.62);
+
+  // Subtle flowing liquid-metal micro-sculpture ripples
+  float ripple =
+    sin(qt.x * 3.0 + t * 1.1) *
+    cos(qt.y * 2.8 - t * 0.85) *
+    sin(qt.z * 2.9 + t * 0.65);
+  d += ripple * (0.036 + uAudio * 0.028);
+
+  return d * 0.78;
 }
 
-function normalize(v: Vec3): Vec3 {
-  const len = Math.hypot(v.x, v.y, v.z) || 1;
-  return { x: v.x / len, y: v.y / len, z: v.z / len };
+// Returns vec2(signedDistance, materialId: 1.0 = liquid obsidian sculpture, 2.0 = basalt wave sea)
+vec2 mapScene(vec3 p) {
+  float dSculpt = sdSculpture(p);
+  float dFloor = (p.y + 2.85 - terrainHeight(p.xz)) * 0.72;
+  if (dSculpt < dFloor) {
+    return vec2(dSculpt, 1.0);
+  }
+  return vec2(dFloor, 2.0);
+}
+
+// Fast 4-tap tetrahedral SDF normal
+vec3 calcNormal(vec3 p) {
+  vec2 e = vec2(0.0022, -0.0022);
+  return normalize(
+    e.xyy * mapScene(p + e.xyy).x +
+    e.yyx * mapScene(p + e.yyx).x +
+    e.yxy * mapScene(p + e.yxy).x +
+    e.xxx * mapScene(p + e.xxx).x
+  );
+}
+
+// 4-sample SDF Ambient Occlusion for crisp dark shadows inside fused crevices
+float calcAO(vec3 pos, vec3 nor) {
+  float occ = 0.0;
+  float sca = 1.0;
+  for (int i = 0; i < 4; i++) {
+    float h = 0.06 + 0.16 * float(i);
+    float d = mapScene(pos + h * nor).x;
+    occ += (h - d) * sca;
+    sca *= 0.68;
+  }
+  return clamp(1.0 - 1.75 * occ, 0.08, 1.0);
+}
+
+// Procedural Dark Photography Studio Reflection Map:
+// Pitch-dark studio walls with razor-sharp Warm Alabaster & Molten Vermilion softbox strips
+// so the sculpture reads unmistakably as BLACK glossy volcanic obsidian chrome.
+vec3 studioEnv(vec3 R) {
+  vec3 col = mix(COL_VOID, COL_BASALT * 0.55, smoothstep(-0.15, 0.45, R.y));
+
+  // Crisp narrow overhead Warm Alabaster softbox highlight band
+  vec3 topDir = normalize(vec3(-0.36, 0.85, 0.39));
+  float topEdge = smoothstep(0.84, 0.985, dot(R, topDir));
+  float topCore = smoothstep(0.95, 0.996, dot(R, topDir));
+  col += COL_ALABASTER * (topEdge * 0.14 + topCore * 0.36);
+
+  // Side-right Signal Vermilion molten light tube (tight, vibrant, never muddy brown)
+  vec3 vermDir = normalize(vec3(0.84 - uMouse.x * 0.2, 0.22 - uMouse.y * 0.15, 0.5));
+  float vermBand = smoothstep(0.66, 0.96, dot(R, vermDir));
+  float vermCore = smoothstep(0.90, 0.995, dot(R, vermDir));
+  col += COL_VERMILION * vermBand * (0.28 + uAudio * 0.22);
+  col += COL_EMBER * vermCore * (0.52 + uAudio * 0.35);
+
+  // Low left cool-alabaster studio rim accent
+  vec3 rimDir = normalize(vec3(-0.82, -0.08, -0.56));
+  float counterRim = smoothstep(0.76, 0.98, dot(R, rimDir));
+  col += mix(COL_VERMILION, COL_ALABASTER, 0.55) * counterRim * 0.16;
+
+  // Fine dark-studio horizon line reflection
+  float horizonLine = exp(-abs(R.y + 0.02) * 18.0);
+  col += COL_VERMILION * horizonLine * 0.11;
+
+  return col;
+}
+
+// Deep obsidian studio backdrop + subtle warm vermilion horizon depth + 3D spherical star dust
+vec3 renderBackdrop(vec3 rd) {
+  float h = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 sky = mix(vec3(0.0025, 0.0024, 0.0022), vec3(0.0075, 0.0062, 0.0054), smoothstep(0.18, 0.48, h));
+  sky = mix(sky, vec3(0.0022, 0.0022, 0.0020), smoothstep(0.54, 0.92, h));
+
+  // Subtle architectural studio horizon glow (deep ember, never bright cream)
+  float horizon = exp(-abs(rd.y + 0.08) * 7.5);
+  sky += mix(COL_BASALT, COL_VERMILION, 0.45) * horizon * (0.048 + uAudio * 0.03);
+
+  // Subtle off-axis studio key haze behind sculpture
+  vec3 keyDir = normalize(vec3(0.52 - uMouse.x * 0.18, 0.16 - uMouse.y * 0.12, -0.84));
+  float keyHalo = pow(max(dot(rd, keyDir), 0.0), 6.0);
+  sky += COL_VERMILION * keyHalo * (0.042 + uAudio * 0.035);
+
+  // Distant 3D spherical micro-dust specks rotating cleanly with orbital camera
+  vec2 sph = vec2(atan(rd.z, rd.x) * 8.0, asin(clamp(rd.y, -1.0, 1.0)) * 8.0);
+  vec2 cell = floor(sph * 3.4);
+  vec2 f = fract(sph * 3.4) - 0.5;
+  float rnd = hash21(cell);
+  if (rnd > 0.87) {
+    vec2 jitter = (vec2(hash21(cell + 11.3), hash21(cell + 27.9)) - 0.5) * 0.62;
+    float dDot = length(f - jitter);
+    float spark = smoothstep(0.075, 0.008, dDot) * (0.28 + 0.38 * sin(uTime * 1.3 + rnd * 24.0));
+    vec3 moteCol = rnd > 0.93 ? COL_EMBER : COL_ALABASTER;
+    sky += moteCol * spark * 0.14;
+  }
+
+  return sky;
+}
+
+vec3 acesToneMap(vec3 x) {
+  float a = 2.51;
+  float b = 0.03;
+  float c = 2.43;
+  float d = 0.59;
+  float e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
+
+  // Pulled-back cinematic orbital 3D camera so full sculpted silhouette breathes cleanly in frame
+  float yaw = uScroll * 2.25 + uMouse.x * 0.36;
+  float pitch = 0.15 - uScroll * 0.09 - uMouse.y * 0.18;
+  float camDist = 6.55 - sin(uScroll * 3.14159) * 0.45;
+
+  vec3 target = vec3(sin(uScroll * 6.28318 + 0.65) * 0.24, -0.05, 0.0);
+  vec3 ro = target + vec3(
+    sin(yaw) * cos(pitch) * camDist,
+    sin(pitch) * camDist + 0.42,
+    cos(yaw) * cos(pitch) * camDist
+  );
+
+  vec3 fw = normalize(target - ro);
+  vec3 rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw));
+  vec3 up = cross(fw, rt);
+  vec3 rd = normalize(fw * 1.62 + uv.x * rt + uv.y * up);
+
+  // Raymarching loop with tight moody rim aura accumulation
+  float t = 0.0;
+  float matId = 0.0;
+  float sculptAura = 0.0;
+
+  for (int i = 0; i < 64; i++) {
+    vec3 p = ro + rd * t;
+    vec2 res = mapScene(p);
+    float d = res.x;
+
+    if (res.y < 1.5) {
+      sculptAura += exp(-max(d, 0.0) * 6.2) * 0.0042;
+    }
+
+    if (d < 0.0025) {
+      matId = res.y;
+      break;
+    }
+    t += d;
+    if (t > 24.0) break;
+  }
+
+  vec3 bg = renderBackdrop(rd);
+  vec3 col = bg;
+
+  if (matId > 0.5) {
+    vec3 pos = ro + rd * t;
+    vec3 N = calcNormal(pos);
+    vec3 V = -rd;
+    vec3 R = reflect(rd, N);
+    float ao = calcAO(pos, N);
+    float ndotv = clamp(dot(N, V), 0.0, 1.0);
+    float fresnel = pow(1.0 - ndotv, 3.6);
+
+    vec3 keyLight = normalize(vec3(0.72 - uMouse.x * 0.24, 0.56 - uMouse.y * 0.16, 0.42));
+    vec3 fillLight = normalize(vec3(-0.74, 0.32, -0.58));
+
+    float diffKey = max(dot(N, keyLight), 0.0);
+    float diffFill = max(dot(N, fillLight), 0.0);
+
+    vec3 Hkey = normalize(keyLight + V);
+    float specRazor = pow(max(dot(N, Hkey), 0.0), 84.0);
+    float specMedium = pow(max(dot(N, Hkey), 0.0), 22.0);
+
+    vec3 envRefl = studioEnv(R);
+
+    if (matId < 1.5) {
+      // Material 1: Deep Volcanic Black Liquid Obsidian with Razor Studio Reflections
+      vec3 obsidianBody = vec3(0.0035, 0.0033, 0.0031);
+      col = obsidianBody * (0.5 + diffKey * 1.1 + diffFill * 0.45);
+
+      // Glossy dark chrome studio reflections + crisp grazing Fresnel edge
+      col += envRefl * (0.24 + 0.76 * fresnel) * ao;
+      col += COL_ALABASTER * specRazor * 0.42;
+      col += COL_VERMILION * specMedium * (0.14 + uAudio * 0.12);
+
+      // Razor-crisp Molten Vermilion silhouette rim lighting (separates black obsidian cleanly from void)
+      float rimMask = pow(1.0 - ndotv, 3.0) * smoothstep(-0.25, 0.9, dot(N, keyLight) + 0.55);
+      col += mix(COL_VERMILION, COL_EMBER, 0.25) * rimMask * (0.48 + uAudio * 0.35);
+
+      // Subtle dark-ember glow tucked deep inside fused crevices
+      float innerFold = pow(clamp(1.0 - ao, 0.0, 1.0), 1.6);
+      col += COL_VERMILION * innerFold * (0.075 + uAudio * 0.14);
+
+      float fog = 1.0 - exp(-t * t * 0.0028);
+      col = mix(col, bg, fog * 0.5);
+    } else {
+      // Material 2: Deep Undulating Black Basalt Wave Sea below
+      vec3 floorBase = vec3(0.0032, 0.003, 0.0028);
+      float distFromSculpt = length(pos.xz);
+      float coreBounce = exp(-distFromSculpt * 0.26);
+
+      col = floorBase + COL_BASALT * diffKey * 0.35;
+      col += envRefl * (0.08 + 0.32 * fresnel) * ao;
+      col += COL_VERMILION * coreBounce * (0.065 + specMedium * 0.24 + uAudio * 0.08);
+      col += COL_ALABASTER * specRazor * 0.10 * coreBounce;
+
+      float fog = 1.0 - exp(-t * t * 0.0095);
+      col = mix(col, bg, clamp(fog, 0.0, 1.0));
+    }
+  }
+
+  // Tight warm obsidian ember mist right around the floating sculpture
+  col += COL_VERMILION * sculptAura * (0.28 + uAudio * 0.25);
+
+  // Subtle dark editorial vignette framing edges cleanly
+  vec2 vUv = gl_FragCoord.xy / uRes.xy - 0.5;
+  float vig = smoothstep(0.98, 0.22, dot(vUv, vUv) * 1.45);
+  col *= mix(0.55, 1.0, vig);
+
+  col = acesToneMap(col);
+
+  // True sRGB gamma + subtle dither eliminating 8-bit dark banding
+  float grain = (hash21(gl_FragCoord.xy + fract(uTime) * 60.0) - 0.5) * (1.0 / 135.0);
+  col = pow(max(col, 0.0), vec3(1.0 / 2.2)) + grain;
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+function compileShader(
+  gl: WebGLRenderingContext,
+  type: number,
+  source: string
+): WebGLShader | null {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
 }
 
 /**
- * Full-viewport fixed 3D Architectural Depth Stage behind the entire portfolio:
- * - Lit basalt/obsidian architectural atmosphere with warm vermilion horizon light
- * - True perspective 3D floor & ceiling architectural grids with receding depth portals
- * - Solid faceted + wireframe 3D obsidian monoliths with real directional lighting
- * - Multi-depth bokeh dust/ember particles scaled by camera Z-distance
- * - Smooth camera parallax driven by pointer movement and scroll depth
- * Pauses automatically when tab is hidden; renders a single crisp static 3D frame under reduced motion.
+ * Full-viewport fixed WebGL Raymarched 3D Sculpted Liquid Obsidian Stage:
+ * - Infinite-resolution GPU Signed Distance Field (SDF) volcanic black liquid-obsidian sculpture:
+ *   seamless twisted Möbius ribbon + smooth-fusing (`smin`) liquid metal droplets
+ *   floating above an undulating dark basalt wave sea.
+ * - Calibrated linear-space dark photography studio reflections (Warm Alabaster softbox + Signal Vermilion rim)
+ *   keeping editorial typography WCAG AAA sharp while giving unmistakable sculptural 3D depth.
+ * - Scroll-choreographed 3D orbital camera, pointer-attracted liquid droplet & live audio-reactive pulse.
  */
 export function SpatialDepthBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -144,418 +365,175 @@ export function SpatialDepthBackground() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    let W = window.innerWidth;
-    let H = window.innerHeight;
+    const gl =
+      canvas.getContext('webgl', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+      }) ||
+      (canvas.getContext('experimental-webgl') as WebGLRenderingContext | null);
+
+    // Graceful atmospheric fallback if WebGL is unavailable
+    if (!gl) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const paintFallback = () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = w;
+        canvas.height = h;
+        const g = ctx.createRadialGradient(
+          w * 0.65,
+          h * 0.35,
+          0,
+          w * 0.5,
+          h * 0.5,
+          Math.max(w, h) * 0.78
+        );
+        g.addColorStop(0, 'rgba(235, 94, 40, 0.16)');
+        g.addColorStop(0.45, 'rgba(16, 14, 13, 0.96)');
+        g.addColorStop(1, '#080807');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      };
+      paintFallback();
+      window.addEventListener('resize', paintFallback, { passive: true });
+      return () => window.removeEventListener('resize', paintFallback);
+    }
+
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
+    if (!vs || !fs) return;
+
+    const program = gl.createProgram();
+    if (!program) return;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return;
+    }
+
+    gl.useProgram(program);
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW
+    );
+
+    const aPos = gl.getAttribLocation(program, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const uRes = gl.getUniformLocation(program, 'uRes');
+    const uTime = gl.getUniformLocation(program, 'uTime');
+    const uMouse = gl.getUniformLocation(program, 'uMouse');
+    const uScroll = gl.getUniformLocation(program, 'uScroll');
+    const uScrollRaw = gl.getUniformLocation(program, 'uScrollRaw');
+    const uAudio = gl.getUniformLocation(program, 'uAudio');
+
     let rafId = 0;
-    let time = 0;
+    let time = 3.2;
+    let contextLost = false;
 
-    // Smooth damped 3D camera driven by pointer tilt + scroll depth
-    const camTarget = { x: 0, y: 0, scrollZ: 0 };
-    const cam = { x: 0, y: 0, scrollZ: 0 };
+    const target = { mx: 0.12, my: -0.08, scroll: 0, scrollRaw: 0 };
+    const state = { mx: 0.12, my: -0.08, scroll: 0, scrollRaw: 0, audio: 0 };
 
-    // Architectural 3D monoliths balanced across left/right corridors & deep mid-space
-    const shapes: Polyhedron[] = [
-      { x: -5.4, y: -1.35, z: 6.2, size: 1.15, rx: 0.45, ry: 0.35, rz: 0.12, vrx: 0.0024, vry: 0.0034, vrz: 0.001, kind: 'cube', warm: true },
-      { x: 5.5, y: 1.05, z: 7.8, size: 1.32, rx: 0.25, ry: 0.78, rz: 0.28, vrx: -0.002, vry: 0.0028, vrz: 0.0014, kind: 'octa', warm: false },
-      { x: -4.2, y: 2.15, z: 11.2, size: 1.42, rx: 1.1, ry: 0.42, rz: 0.05, vrx: 0.0016, vry: -0.0025, vrz: 0.0011, kind: 'octa', warm: true },
-      { x: 4.9, y: -2.0, z: 13.8, size: 1.55, rx: 0.65, ry: 1.25, rz: 0.36, vrx: -0.0021, vry: -0.002, vrz: 0.0009, kind: 'cube', warm: false },
-      { x: -6.3, y: -0.25, z: 17.4, size: 1.8, rx: 0.32, ry: 0.55, rz: 0.85, vrx: 0.0014, vry: 0.0022, vrz: -0.001, kind: 'cube', warm: true },
-      { x: 6.1, y: 0.45, z: 20.6, size: 1.72, rx: 0.92, ry: 0.18, rz: 0.22, vrx: -0.0016, vry: 0.0018, vrz: 0.0011, kind: 'octa', warm: true },
-      { x: 0.9, y: -2.4, z: 15.6, size: 1.15, rx: 0.52, ry: 0.64, rz: 0.4, vrx: 0.0019, vry: 0.0026, vrz: -0.0008, kind: 'octa', warm: false },
-    ];
-
-    let particles: DepthParticle[] = [];
-
-    const buildParticles = () => {
-      const count = W < 640 ? 52 : 108;
-      particles = Array.from({ length: count }, () => ({
-        x: (Math.random() - 0.5) * 24,
-        y: (Math.random() - 0.5) * 15,
-        z: 1.9 + Math.random() * 19.5,
-        r: 0.85 + Math.random() * 1.5,
-        vx: (Math.random() - 0.5) * 0.0038,
-        vy: (Math.random() - 0.5) * 0.0026,
-        warm: Math.random() < 0.42,
-      }));
-    };
-
-    const project = (
-      x: number,
-      y: number,
-      z: number,
-      fov: number
-    ): { sx: number; sy: number; scale: number } | null => {
-      if (z <= 0.35) return null;
-      const scale = fov / z;
-      return {
-        sx: W * 0.5 + (x - cam.x) * scale,
-        sy: H * 0.5 + (y - cam.y) * scale,
-        scale,
-      };
-    };
-
-    const drawScene = () => {
-      const horizonY = H * 0.48 - cam.y * 32;
-      const scrollWave = Math.sin(cam.scrollZ * 0.32 + time * 0.28);
-
-      // 1. Sculptural Atmospheric Room Gradient (replaces flat black with lit basalt depth)
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-      bgGrad.addColorStop(0, '#070706');
-      bgGrad.addColorStop(0.46, '#13110F');
-      bgGrad.addColorStop(0.54, '#161310');
-      bgGrad.addColorStop(1, '#080807');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Primary volumetric warm vermilion studio horizon light
-      const g1x = W * (0.74 - cam.x * 0.05);
-      const g1y = H * (0.28 + scrollWave * 0.09 - cam.y * 0.045);
-      const r1 = Math.max(W, H) * 0.66;
-      const grad1 = ctx.createRadialGradient(g1x, g1y, 0, g1x, g1y, r1);
-      grad1.addColorStop(0, 'rgba(235, 94, 40, 0.22)');
-      grad1.addColorStop(0.32, 'rgba(186, 68, 26, 0.095)');
-      grad1.addColorStop(0.66, 'rgba(34, 21, 15, 0.045)');
-      grad1.addColorStop(1, 'rgba(8, 8, 7, 0)');
-      ctx.fillStyle = grad1;
-      ctx.fillRect(0, 0, W, H);
-
-      // Secondary architectural counter-rim (warm stone glow bottom-left)
-      const g2x = W * (0.2 + cam.x * 0.045);
-      const g2y = H * (0.76 - scrollWave * 0.07);
-      const r2 = Math.max(W, H) * 0.58;
-      const grad2 = ctx.createRadialGradient(g2x, g2y, 0, g2x, g2y, r2);
-      grad2.addColorStop(0, 'rgba(244, 241, 234, 0.095)');
-      grad2.addColorStop(0.42, 'rgba(165, 161, 150, 0.038)');
-      grad2.addColorStop(1, 'rgba(8, 8, 7, 0)');
-      ctx.fillStyle = grad2;
-      ctx.fillRect(0, 0, W, H);
-
-      // Luminous vanishing-point core halo at horizon
-      const coreX = W * 0.5 - cam.x * 26;
-      const coreR = Math.max(W, H) * 0.36;
-      const coreGrad = ctx.createRadialGradient(coreX, horizonY, 0, coreX, horizonY, coreR);
-      coreGrad.addColorStop(0, 'rgba(235, 94, 40, 0.14)');
-      coreGrad.addColorStop(0.45, 'rgba(244, 241, 234, 0.045)');
-      coreGrad.addColorStop(1, 'rgba(9, 9, 8, 0)');
-      ctx.fillStyle = coreGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      const fov = Math.min(W, H) * 0.75;
-
-      // 2. True 3D Perspective Architectural Floor & Vaulted Ceiling Grids
-      const gridHalfX = 16;
-      const zMin = 1.3;
-      const zMax = 25;
-      const zStep = 1.55;
-      const zOffset = ((cam.scrollZ * 0.95 + time * 0.38) % zStep + zStep) % zStep;
-
-      const drawPlaneGrid = (planeY: number, baseAlpha: number) => {
-        ctx.lineWidth = 1;
-
-        // Horizontal depth crossbars receding toward vanishing point
-        for (let z = zMin + (zStep - zOffset); z <= zMax; z += zStep) {
-          const depthFade = Math.max(0, 1 - (z - zMin) / (zMax - zMin));
-          const nearFade = Math.min(1, (z - zMin) / 2.0);
-          const alpha = baseAlpha * Math.pow(depthFade, 1.45) * nearFade;
-          if (alpha < 0.005) continue;
-
-          const pL = project(-gridHalfX, planeY, z, fov);
-          const pR = project(gridHalfX, planeY, z, fov);
-          if (!pL || !pR) continue;
-
-          const warmMix = 1 - depthFade;
-          ctx.strokeStyle =
-            warmMix > 0.45
-              ? `rgba(235, 94, 40, ${(alpha * 1.5).toFixed(4)})`
-              : `rgba(244, 241, 234, ${alpha.toFixed(4)})`;
-          ctx.beginPath();
-          ctx.moveTo(pL.sx, pL.sy);
-          ctx.lineTo(pR.sx, pR.sy);
-          ctx.stroke();
-        }
-
-        // Longitudinal perspective rails converging cleanly to the vanishing point
-        for (let gx = -gridHalfX; gx <= gridHalfX; gx += 2.0) {
-          const pNear = project(gx, planeY, zMin, fov);
-          const pFar = project(gx, planeY, zMax, fov);
-          if (!pNear || !pFar) continue;
-
-          const centerFactor = 1 - Math.min(1, Math.abs(gx) / gridHalfX);
-          const lineAlpha = baseAlpha * (0.45 + centerFactor * 0.85);
-
-          const lg = ctx.createLinearGradient(pNear.sx, pNear.sy, pFar.sx, pFar.sy);
-          lg.addColorStop(0, `rgba(244, 241, 234, ${(lineAlpha * 0.95).toFixed(4)})`);
-          lg.addColorStop(0.5, `rgba(235, 94, 40, ${(lineAlpha * 0.85).toFixed(4)})`);
-          lg.addColorStop(1, 'rgba(235, 94, 40, 0)');
-
-          ctx.strokeStyle = lg;
-          ctx.beginPath();
-          ctx.moveTo(pNear.sx, pNear.sy);
-          ctx.lineTo(pFar.sx, pFar.sy);
-          ctx.stroke();
-        }
-      };
-
-      // Floor plane + upper vault ceiling plane
-      drawPlaneGrid(3.45, 0.25);
-      drawPlaneGrid(-3.65, 0.145);
-
-      // Subtle receding architectural depth portal frames (creates genuine 3D corridor perspective)
-      const portalStep = 6.2;
-      const portalOffset = ((cam.scrollZ * 0.95 + time * 0.38) % portalStep + portalStep) % portalStep;
-      for (let z = 3.2 + (portalStep - portalOffset); z <= 23; z += portalStep) {
-        const depthFade = Math.max(0, 1 - (z - 3.2) / 20);
-        const nearFade = Math.min(1, (z - 3.2) / 3.0);
-        const pAlpha = 0.14 * depthFade * nearFade;
-        if (pAlpha < 0.008) continue;
-
-        const tl = project(-7.6, -3.65, z, fov);
-        const tr = project(7.6, -3.65, z, fov);
-        const br = project(7.6, 3.45, z, fov);
-        const bl = project(-7.6, 3.45, z, fov);
-        if (!tl || !tr || !br || !bl) continue;
-
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = `rgba(235, 94, 40, ${pAlpha.toFixed(4)})`;
-        ctx.beginPath();
-        ctx.moveTo(tl.sx, tl.sy);
-        ctx.lineTo(tr.sx, tr.sy);
-        ctx.lineTo(br.sx, br.sy);
-        ctx.lineTo(bl.sx, bl.sy);
-        ctx.closePath();
-        ctx.stroke();
-      }
-
-      // 3. Solid Faceted + Specular-Wireframe 3D Obsidian Monoliths (Painter-sorted by Z)
-      const sortedShapes = shapes
-        .map((s) => {
-          const z = (((s.z - cam.scrollZ * 0.62) % 19.5) + 19.5) % 19.5 + 3.4;
-          return { s, z };
-        })
-        .sort((a, b) => b.z - a.z);
-
-      for (const { s, z } of sortedShapes) {
-        const depthAlpha =
-          Math.max(0, Math.min(1, 1 - (z - 3.4) / 18.5)) * Math.min(1, (z - 3.4) / 2.2);
-        if (depthAlpha <= 0.03) continue;
-
-        const verts = s.kind === 'cube' ? CUBE_VERTS : OCTA_VERTS;
-        const faces = s.kind === 'cube' ? CUBE_FACES : OCTA_FACES;
-        const edges = s.kind === 'cube' ? CUBE_EDGES : OCTA_EDGES;
-
-        const bobY = Math.sin(time * 0.55 + s.x) * 0.24;
-        const worldVerts: Vec3[] = verts.map((v) => {
-          const rot = rotatePoint(v, s.rx, s.ry, s.rz);
-          return {
-            x: s.x + rot.x * s.size,
-            y: s.y + bobY + rot.y * s.size,
-            z: z + rot.z * s.size,
-          };
-        });
-
-        const projected = worldVerts.map((w) => project(w.x, w.y, w.z, fov));
-
-        // Depth-sort visible faces inside this polyhedron for clean 3D Lambertian shading
-        const renderFaces: Array<{ idx: number[]; avgZ: number; shade: number }> = [];
-        for (const f of faces) {
-          const v0 = worldVerts[f[0]];
-          const v1 = worldVerts[f[1]];
-          const v2 = worldVerts[f[2]];
-          const e1 = { x: v1.x - v0.x, y: v1.y - v0.y, z: v1.z - v0.z };
-          const e2 = { x: v2.x - v0.x, y: v2.y - v0.y, z: v2.z - v0.z };
-          const normal = normalize(cross(e1, e2));
-
-          // Camera vector from face center to camera
-          let cx = 0;
-          let cy = 0;
-          let cz = 0;
-          for (const vi of f) {
-            cx += worldVerts[vi].x;
-            cy += worldVerts[vi].y;
-            cz += worldVerts[vi].z;
-          }
-          cx /= f.length;
-          cy /= f.length;
-          cz /= f.length;
-
-          const viewDot = normal.x * (cam.x - cx) + normal.y * (cam.y - cy) + normal.z * (0 - cz);
-          if (viewDot <= 0) continue; // Back-face cull
-
-          const lightDot = Math.max(
-            0,
-            normal.x * LIGHT_DIR.x + normal.y * LIGHT_DIR.y + normal.z * LIGHT_DIR.z
-          );
-          renderFaces.push({ idx: f, avgZ: cz, shade: lightDot });
-        }
-
-        renderFaces.sort((a, b) => b.avgZ - a.avgZ);
-
-        // Fill lit translucent dark obsidian facets (gives unmistakable solid 3D volume)
-        for (const rf of renderFaces) {
-          ctx.beginPath();
-          let valid = true;
-          for (let i = 0; i < rf.idx.length; i++) {
-            const p = projected[rf.idx[i]];
-            if (!p) {
-              valid = false;
-              break;
-            }
-            if (i === 0) ctx.moveTo(p.sx, p.sy);
-            else ctx.lineTo(p.sx, p.sy);
-          }
-          if (!valid) continue;
-          ctx.closePath();
-
-          if (s.warm) {
-            const r = Math.round(24 + rf.shade * 128);
-            const g = Math.round(18 + rf.shade * 46);
-            const b = Math.round(15 + rf.shade * 18);
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${(depthAlpha * (0.24 + rf.shade * 0.24)).toFixed(3)})`;
-          } else {
-            const v = Math.round(22 + rf.shade * 64);
-            ctx.fillStyle = `rgba(${v + 4}, ${v + 2}, ${v}, ${(depthAlpha * (0.26 + rf.shade * 0.22)).toFixed(3)})`;
-          }
-          ctx.fill();
-        }
-
-        // Crisp architectural wireframe rim edges
-        ctx.lineWidth = 1.15;
-        ctx.strokeStyle = s.warm
-          ? `rgba(244, 116, 66, ${(depthAlpha * 0.42).toFixed(4)})`
-          : `rgba(244, 241, 234, ${(depthAlpha * 0.25).toFixed(4)})`;
-
-        ctx.beginPath();
-        for (const [a, b] of edges) {
-          const pa = projected[a];
-          const pb = projected[b];
-          if (!pa || !pb) continue;
-          ctx.moveTo(pa.sx, pa.sy);
-          ctx.lineTo(pb.sx, pb.sy);
-        }
-        ctx.stroke();
-
-        // Crisp specular vertex nodes
-        ctx.fillStyle = s.warm
-          ? `rgba(244, 116, 66, ${(depthAlpha * 0.72).toFixed(4)})`
-          : `rgba(244, 241, 234, ${(depthAlpha * 0.48).toFixed(4)})`;
-        for (const pt of projected) {
-          if (!pt) continue;
-          ctx.beginPath();
-          ctx.arc(pt.sx, pt.sy, Math.max(1.2, Math.min(2.6, pt.scale * 0.017)), 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 4. Multi-depth Volumetric Dust & Near-Camera Bokeh Embers
-      for (const p of particles) {
-        const z = (((p.z - cam.scrollZ * 0.48) % 19.5) + 19.5) % 19.5 + 1.8;
-        const pt = project(p.x, p.y, z, fov);
-        if (!pt || pt.sx < -24 || pt.sx > W + 24 || pt.sy < -24 || pt.sy > H + 24) continue;
-
-        const fade = Math.max(0, Math.min(1, 1 - (z - 1.8) / 19));
-        const radius = Math.max(0.7, Math.min(3.4, (p.r * 5.8) / z));
-
-        // Soft camera depth-of-field glow on closest foreground particles
-        if (z < 4.8) {
-          const bokehR = radius * 3.6;
-          const bGrad = ctx.createRadialGradient(pt.sx, pt.sy, 0, pt.sx, pt.sy, bokehR);
-          bGrad.addColorStop(
-            0,
-            p.warm
-              ? `rgba(244, 116, 66, ${(fade * 0.28).toFixed(3)})`
-              : `rgba(244, 241, 234, ${(fade * 0.16).toFixed(3)})`
-          );
-          bGrad.addColorStop(1, 'rgba(9, 9, 8, 0)');
-          ctx.fillStyle = bGrad;
-          ctx.beginPath();
-          ctx.arc(pt.sx, pt.sy, bokehR, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.fillStyle = p.warm
-          ? `rgba(244, 116, 66, ${(fade * 0.72).toFixed(3)})`
-          : `rgba(244, 241, 234, ${(fade * 0.52).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(pt.sx, pt.sy, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 5. Gentle outer studio vignette framing edges without hiding peripheral 3D structures
-      const vig = ctx.createRadialGradient(
-        W * 0.5,
-        H * 0.5,
-        Math.min(W, H) * 0.34,
-        W * 0.5,
-        H * 0.5,
-        Math.max(W, H) * 0.85
+    const updateScrollTarget = () => {
+      const docHeight = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
       );
-      vig.addColorStop(0, 'rgba(8, 8, 7, 0)');
-      vig.addColorStop(1, 'rgba(6, 6, 5, 0.42)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, W, H);
+      target.scroll = Math.max(0, Math.min(1, window.scrollY / docHeight));
+      target.scrollRaw = window.scrollY / Math.max(window.innerHeight, 600);
+    };
+
+    const renderFrame = () => {
+      if (contextLost) return;
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, time);
+      gl.uniform2f(uMouse, state.mx, state.my);
+      gl.uniform1f(uScroll, state.scroll);
+      gl.uniform1f(uScrollRaw, state.scrollRaw);
+      gl.uniform1f(uAudio, state.audio);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = Math.floor(W * dpr);
-      canvas.height = Math.floor(H * dpr);
-      canvas.style.width = `${W}px`;
-      canvas.style.height = `${H}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      buildParticles();
-      drawScene();
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const maxDpr = w < 768 ? 1.0 : 1.25;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      updateScrollTarget();
+      renderFrame();
     };
 
     const onPointerMove = (e: PointerEvent) => {
       if (!finePointer || reducedMotion || e.pointerType !== 'mouse') return;
-      camTarget.x = (e.clientX / Math.max(W, 1) - 0.5) * 1.85;
-      camTarget.y = (e.clientY / Math.max(H, 1) - 0.5) * 1.15;
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      target.mx = (e.clientX / w) * 2 - 1;
+      target.my = (e.clientY / h) * 2 - 1;
     };
 
-    const onScroll = () => {
-      camTarget.scrollZ = window.scrollY * 0.009;
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
     };
 
+    const onContextRestored = () => {
+      contextLost = false;
+      resize();
+    };
+
+    updateScrollTarget();
+    state.scroll = target.scroll;
+    state.scrollRaw = target.scrollRaw;
     resize();
-    onScroll();
+
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', updateScrollTarget, { passive: true });
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
     if (finePointer && !reducedMotion) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
     }
 
     if (!reducedMotion) {
-      const tick = () => {
-        if (!document.hidden) {
-          time += 0.012;
-          cam.x += (camTarget.x - cam.x) * 0.055;
-          cam.y += (camTarget.y - cam.y) * 0.055;
-          cam.scrollZ += (camTarget.scrollZ - cam.scrollZ) * 0.085;
+      let lastNow = performance.now();
+      const tick = (now: number) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+        lastNow = now;
 
-          for (const s of shapes) {
-            s.rx += s.vrx;
-            s.ry += s.vry;
-            s.rz += s.vrz;
-          }
+        if (!document.hidden && !contextLost) {
+          time += dt;
+          const ease = 1 - Math.exp(-dt * 4.5);
+          state.mx += (target.mx - state.mx) * ease;
+          state.my += (target.my - state.my) * ease;
+          state.scroll += (target.scroll - state.scroll) * (1 - Math.exp(-dt * 6.0));
+          state.scrollRaw += (target.scrollRaw - state.scrollRaw) * (1 - Math.exp(-dt * 6.0));
 
-          for (const p of particles) {
-            p.x += p.vx;
-            p.y += p.vy;
-            if (p.x > 12) p.x = -12;
-            if (p.x < -12) p.x = 12;
-            if (p.y > 7.5) p.y = -7.5;
-            if (p.y < -7.5) p.y = 7.5;
-          }
+          const liveEnergy = musicEngine.getAudioEnergy();
+          state.audio += (liveEnergy - state.audio) * (1 - Math.exp(-dt * 11.0));
 
-          drawScene();
+          renderFrame();
         }
         rafId = window.requestAnimationFrame(tick);
       };
@@ -565,8 +543,14 @@ export function SpatialDepthBackground() {
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', updateScrollTarget);
       window.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
     };
   }, []);
 
