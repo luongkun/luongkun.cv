@@ -13,6 +13,7 @@ import { ResumeModal } from './components/ResumeModal';
 import { CinematicIntro } from './components/CinematicIntro';
 import { FloatingMusicPlayer } from './components/FloatingMusicPlayer';
 import { CustomCursor } from './components/CustomCursor';
+import { SpatialDepthBackground } from './components/SpatialDepthBackground';
 import { Toast, type ToastMessage } from './components/Toast';
 import { SITE_META, type ProjectItem } from './data/portfolio';
 import { playDrawerOpen, playSuccess } from './utils/sound';
@@ -85,11 +86,12 @@ export default function App() {
   }, [introVisible]);
 
   return (
-    <div className="min-h-screen bg-[#0B0B0A] text-[#F4F1EA]">
+    <div className="relative min-h-screen bg-transparent text-[#F4F1EA]">
+      <SpatialDepthBackground />
       <CustomCursor />
       <CinematicIntro visible={introVisible} onEnter={handleEnterFromIntro} />
 
-      <div className="no-print">
+      <div className="no-print relative z-10">
         <Navbar onOpenCommand={() => setCommandOpen(true)} onOpenResume={handleOpenResume} />
 
         <main id="main-content">

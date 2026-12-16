@@ -9,7 +9,6 @@ import {
 } from 'motion/react';
 import { ArrowDownRight, Check, Copy } from 'lucide-react';
 import { MARQUEE_ITEMS, SITE_META } from '../data/portfolio';
-import { AmbientStudioCanvas } from './AmbientStudioCanvas';
 
 interface HeroProps {
   onCopyEmail: () => void;
@@ -58,8 +57,6 @@ export function Hero({ onCopyEmail }: HeroProps) {
       id="top"
       className="relative overflow-x-clip border-b border-[rgba(244,241,234,0.11)] pt-24 pb-0 sm:pt-28"
     >
-      <AmbientStudioCanvas />
-
       <div className="relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
         {/* Top editorial grid: Headline left, thesis + actions right */}
         <div className="grid grid-cols-1 items-end gap-8 pb-10 lg:grid-cols-12 lg:gap-12 lg:pb-12">
@@ -110,7 +107,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="pressable inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311] px-5 text-sm font-medium text-[#F4F1EA] hover:border-[rgba(244,241,234,0.36)] hover:bg-[#1B1B18]"
+                className="pressable inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311]/75 px-5 text-sm font-medium text-[#F4F1EA] backdrop-blur-md hover:border-[rgba(244,241,234,0.36)] hover:bg-[#1B1B18]/85"
               >
                 <span className="relative flex h-4 w-4 items-center justify-center">
                   {copied ? (
@@ -130,7 +127,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
         {/* Full-width Studio Visual Plate with Curtain Reveal */}
         <div
           ref={stageRef}
-          className="relative overflow-hidden rounded-t-2xl border border-b-0 border-[rgba(244,241,234,0.12)] bg-[#131311]"
+          className="depth-surface-card relative overflow-hidden rounded-t-2xl border border-b-0 border-[rgba(244,241,234,0.14)]"
         >
           <div className="hero-curtain-reveal relative aspect-[16/9] max-h-[540px] w-full overflow-hidden">
             <motion.img
@@ -148,7 +145,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
 
           {/* Grounded architectural telemetry strip inside hero plate */}
           <div
-            className="hero-decoration-fade grid grid-cols-1 gap-4 border-t border-[rgba(244,241,234,0.11)] bg-[#0F0F0D]/95 px-5 py-4 text-xs sm:grid-cols-3 sm:px-7"
+            className="hero-decoration-fade grid grid-cols-1 gap-4 border-t border-[rgba(244,241,234,0.11)] bg-[#0F0F0D]/72 px-5 py-4 text-xs backdrop-blur-md sm:grid-cols-3 sm:px-7"
             style={{ '--delay': '260ms' } as React.CSSProperties}
           >
             <div className="flex items-center gap-2.5 text-[#F4F1EA]">
@@ -167,7 +164,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
 
       {/* Discipline Marquee Strip */}
       <div
-        className="marquee-wrap relative z-10 overflow-hidden border-t border-[rgba(244,241,234,0.11)] bg-[#0E0E0C] py-3.5"
+        className="marquee-wrap relative z-10 overflow-hidden border-t border-[rgba(244,241,234,0.11)] bg-[#0E0E0C]/62 py-3.5 backdrop-blur-md"
         aria-label="Core engineering disciplines"
       >
         <div className="marquee-track">

@@ -99,7 +99,7 @@ export function ArchiveIndex() {
               ref={tabContainerRef}
               role="tablist"
               aria-label="Filter archive by category"
-              className="relative inline-flex shrink-0 rounded-full border border-[rgba(244,241,234,0.14)] bg-[#131311] p-1"
+              className="depth-surface relative inline-flex shrink-0 rounded-full border border-[rgba(244,241,234,0.15)] p-1"
             >
               {/* Base layer */}
               {CATEGORIES.map((category, index) => (
@@ -193,7 +193,7 @@ export function ArchiveIndex() {
                     href={item.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="group grid grid-cols-1 items-center gap-3 px-2 py-5 transition-colors duration-200 hover:bg-[#131311] sm:grid-cols-12 sm:gap-6 sm:px-4"
+                    className="group grid grid-cols-1 items-center gap-3 rounded-xl px-2 py-5 transition-colors duration-200 hover:bg-[#161613]/72 hover:backdrop-blur-sm sm:grid-cols-12 sm:gap-6 sm:px-4"
                   >
                     <div className="flex items-center justify-between sm:col-span-3">
                       <span className="font-display text-lg font-semibold tracking-[-0.015em] text-[#F4F1EA] transition-colors duration-150 group-hover:text-[#F47442] sm:text-xl">

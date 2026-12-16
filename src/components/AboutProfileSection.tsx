@@ -153,7 +153,7 @@ export function AboutProfileSection({
           {/* Left 7 cols: Terminal Bio Card + Live Stat Counters */}
           <div
             onPointerMove={handleSpotlightMove}
-            className="spotlight-card flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.12)] bg-[#131311] p-6 sm:p-8 lg:col-span-7"
+            className="spotlight-card depth-surface flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.13)] p-6 sm:p-8 lg:col-span-7"
           >
             <div className="relative z-10 space-y-6">
               {/* Terminal typed line */}
@@ -209,7 +209,7 @@ export function AboutProfileSection({
           {/* Right 5 cols: Creator / Gamer ID Card with Realtime Lanyard Discord Avatar */}
           <aside
             onPointerMove={handleSpotlightMove}
-            className="spotlight-card flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.14)] bg-gradient-to-b from-[#171614] to-[#10100E] p-6 sm:p-8 lg:col-span-5"
+            className="spotlight-card depth-surface-card flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.15)] p-6 sm:p-8 lg:col-span-5"
           >
             {/* Card Top Telemetry */}
             <div className="relative z-10 flex items-center justify-between font-mono-data text-[11px] tracking-[0.12em] text-[#A5A196] uppercase">
@@ -285,7 +285,7 @@ export function AboutProfileSection({
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => playClick()}
-                  className="pressable inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A] px-4 text-xs font-medium text-[#F4F1EA] hover:border-[#EB5E28]"
+                  className="pressable inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A]/75 px-4 text-xs font-medium text-[#F4F1EA] backdrop-blur-sm hover:border-[#EB5E28]"
                 >
                   <Github className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>GitHub</span>

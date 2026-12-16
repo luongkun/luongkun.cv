@@ -87,7 +87,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
           {/* 1. Flagship Full-Width 7 / 5 Feature */}
           <article
             onPointerMove={handleCardPointerMove}
-            className="spotlight-card card-lift group rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 lg:p-8"
+            className="spotlight-card depth-surface card-lift group rounded-2xl border border-[rgba(244,241,234,0.13)] p-5 hover:border-[rgba(244,241,234,0.26)] sm:p-7 lg:p-8"
           >
             <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-7">
@@ -144,7 +144,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
                     {flagship.stack.slice(0, 4).map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-full border border-[rgba(244,241,234,0.12)] bg-[#0B0B0A] px-3 py-1 text-xs text-[#A5A196]"
+                        className="rounded-full border border-[rgba(244,241,234,0.13)] bg-[#0B0B0A]/70 px-3 py-1 text-xs text-[#A5A196] backdrop-blur-sm"
                       >
                         {tech}
                       </span>
@@ -173,7 +173,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
               <article
                 key={project.id}
                 onPointerMove={handleCardPointerMove}
-                className={`spotlight-card card-lift group flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 ${spanClass}`}
+                className={`spotlight-card depth-surface card-lift group flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.13)] p-5 hover:border-[rgba(244,241,234,0.26)] sm:p-7 ${spanClass}`}
               >
                 <div className="space-y-6">
                   <button
@@ -222,7 +222,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
                   <button
                     type="button"
                     onClick={() => onSelectProject(project)}
-                    className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A] px-4 text-sm font-medium text-[#F4F1EA] hover:border-[#EB5E28] hover:text-[#F47442]"
+                    className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A]/75 px-4 text-sm font-medium text-[#F4F1EA] backdrop-blur-sm hover:border-[#EB5E28] hover:text-[#F47442]"
                   >
                     <span>Inspect</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +235,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
           {/* 4. Mirrored 5 / 7 Editorial Closing Feature */}
           <article
             onPointerMove={handleCardPointerMove}
-            className="spotlight-card card-lift group rounded-2xl border border-[rgba(244,241,234,0.11)] bg-[#131311] p-5 hover:border-[rgba(244,241,234,0.24)] sm:p-7 lg:p-8"
+            className="spotlight-card depth-surface card-lift group rounded-2xl border border-[rgba(244,241,234,0.13)] p-5 hover:border-[rgba(244,241,234,0.26)] sm:p-7 lg:p-8"
           >
             <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-10">
               <div className="order-2 flex flex-col justify-between space-y-6 lg:order-1 lg:col-span-5">
@@ -276,7 +276,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
                     {fourth.stack.slice(0, 4).map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-full border border-[rgba(244,241,234,0.12)] bg-[#0B0B0A] px-3 py-1 text-xs text-[#A5A196]"
+                        className="rounded-full border border-[rgba(244,241,234,0.13)] bg-[#0B0B0A]/70 px-3 py-1 text-xs text-[#A5A196] backdrop-blur-sm"
                       >
                         {tech}
                       </span>

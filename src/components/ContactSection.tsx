@@ -76,7 +76,10 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
   };
 
   return (
-    <footer id="contact" className="bg-[#0B0B0A] pt-24 pb-12 sm:pt-32">
+    <footer
+      id="contact"
+      className="bg-gradient-to-b from-transparent via-[#0B0B0A]/35 to-[#0B0B0A]/78 pt-24 pb-12 sm:pt-32"
+    >
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 gap-12 border-b border-[rgba(244,241,234,0.11)] pb-20 lg:grid-cols-12 lg:gap-16">
           {/* Left 7 cols: Monumental Editorial Invite */}
@@ -96,7 +99,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
               <button
                 type="button"
                 onClick={handleCopy}
-                className="pressable group inline-flex min-h-[56px] cursor-pointer items-center gap-3.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311] px-6 text-base font-medium text-[#F4F1EA] hover:border-[#EB5E28] hover:bg-[#1A1A17] sm:text-lg"
+                className="pressable depth-surface group inline-flex min-h-[56px] cursor-pointer items-center gap-3.5 rounded-full border border-[rgba(244,241,234,0.18)] px-6 text-base font-medium text-[#F4F1EA] hover:border-[#EB5E28] hover:bg-[#1A1A17]/85 sm:text-lg"
               >
                 <span
                   className={`inline-flex items-center gap-3 transition-[filter,opacity] duration-150 ${
@@ -183,7 +186,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="space-y-5 rounded-2xl border border-[rgba(244,241,234,0.12)] bg-[#131311] p-6 sm:p-7 lg:col-span-5"
+            className="depth-surface-card space-y-5 rounded-2xl border border-[rgba(244,241,234,0.14)] p-6 sm:p-7 lg:col-span-5"
           >
             <h3 className="font-display text-xl font-semibold text-[#F4F1EA]">Send a Brief</h3>
 
@@ -203,7 +206,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
                 placeholder="Minh Nguyen · Acme Studio"
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? 'contact-name-error' : undefined}
-                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A] px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
+                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/75 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] backdrop-blur-sm transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
               />
               {errors.name && (
                 <p id="contact-name-error" className="mt-1.5 text-xs text-[#F87171]">
@@ -228,7 +231,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
                 placeholder="you@company.com"
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? 'contact-email-error' : undefined}
-                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A] px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
+                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/75 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] backdrop-blur-sm transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
               />
               {errors.email && (
                 <p id="contact-email-error" className="mt-1.5 text-xs text-[#F87171]">
@@ -252,7 +255,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
                 placeholder="Tell me what you are building, key technical challenges, and ideal launch window."
                 aria-invalid={Boolean(errors.message)}
                 aria-describedby={errors.message ? 'contact-message-error' : undefined}
-                className="w-full resize-y rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A] px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
+                className="w-full resize-y rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/75 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] backdrop-blur-sm transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
               />
               {errors.message && (
                 <p id="contact-message-error" className="mt-1.5 text-xs text-[#F87171]">

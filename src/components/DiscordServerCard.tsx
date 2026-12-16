@@ -54,7 +54,7 @@ export function DiscordServerCard({ onCopyInvite }: DiscordServerCardProps) {
   return (
     <div
       onPointerMove={handleSpotlightMove}
-      className="spotlight-card group relative mt-6 overflow-hidden rounded-2xl border border-[rgba(244,241,234,0.14)] bg-[#131311] transition-colors duration-200 hover:border-[rgba(235,94,40,0.4)]"
+      className="spotlight-card depth-surface-card group relative mt-6 overflow-hidden rounded-2xl border border-[rgba(244,241,234,0.15)] transition-colors duration-200 hover:border-[rgba(235,94,40,0.45)]"
     >
       {/* Synced Server Splash / Banner Backdrop faded smoothly into obsidian */}
       {server.splashUrl && !splashFailed && (
@@ -69,7 +69,7 @@ export function DiscordServerCard({ onCopyInvite }: DiscordServerCardProps) {
             onError={() => setSplashFailed(true)}
             className="h-full w-full object-cover object-center opacity-25 transition-transform duration-700 group-hover:scale-[1.03]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0F0F0D] via-[#0F0F0D]/90 to-[#0F0F0D]/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0F0F0D]/90 via-[#0F0F0D]/76 to-[#0F0F0D]/42" />
         </div>
       )}
 
