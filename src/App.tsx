@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { WorkShowcase } from './components/WorkShowcase';
+import { ArchiveIndex } from './components/ArchiveIndex';
+import { CraftLab } from './components/CraftLab';
+import { ExperienceSection } from './components/ExperienceSection';
+import { ContactSection } from './components/ContactSection';
+import { CaseStudyDrawer } from './components/CaseStudyDrawer';
+import { CommandPalette } from './components/CommandPalette';
+import { ResumeModal } from './components/ResumeModal';
+import { Toast, type ToastMessage } from './components/Toast';
+import { SITE_META, type ProjectItem } from './data/portfolio';
+import { playDrawerOpen, playSuccess } from './utils/sound';
+
+export default function App() {
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [resumeOpen, setResumeOpen] = useState(
+    () => typeof window !== 'undefined' && (window.location.pathname === '/resume' || window.location.hash === '#resume')
+  );
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = useCallback((title: string, description?: string) => {
+    playSuccess();
+    setToast({ id: Date.now(), title, description });
+  }, []);
+
+  const handleSelectProject = useCallback((project: ProjectItem) => {
+    playDrawerOpen();
+    setSelectedProject(project);
+  }, []);
+
+  const handleOpenResume = useCallback(() => {
+    playDrawerOpen();
+    setResumeOpen(true);
+  }, []);
+
+  const handleCopyEmail = useCallback(() => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(SITE_META.email).catch(() => {});
+    }
+    showToast('Email copied to clipboard', SITE_META.email);
+  }, [showToast]);
+
+  // Global Cmd+K / Ctrl+K shortcut — instant response (0ms animation)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#0B0B0A] text-[#F4F1EA]">
+      <div className="no-print">
+        <Navbar onOpenCommand={() => setCommandOpen(true)} onOpenResume={handleOpenResume} />
+
+        <main id="main-content">
+          <Hero onCopyEmail={handleCopyEmail} />
+          <WorkShowcase onSelectProject={handleSelectProject} />
+          <ArchiveIndex />
+          <CraftLab />
+          <ExperienceSection onOpenResume={handleOpenResume} />
+        </main>
+
+        <ContactSection onCopyEmail={handleCopyEmail} onNotify={showToast} />
+
+        <CaseStudyDrawer
+          project={selectedProject}
+          onClose={() => setSelectedProject(null)}
+          onSelectProject={setSelectedProject}
+        />
+
+        <CommandPalette
+          open={commandOpen}
+          onClose={() => setCommandOpen(false)}
+          onSelectProject={handleSelectProject}
+          onOpenResume={handleOpenResume}
+          onCopyEmail={handleCopyEmail}
+        />
+
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+      </div>
+
+      <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} />
+    </div>
+  );
+}
