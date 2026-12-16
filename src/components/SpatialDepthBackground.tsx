@@ -657,17 +657,21 @@ export function SpatialDepthBackground() {
       // --- Shared 3D orbital camera choreographed by scroll + pointer ---
       const yaw = sc * 2.35 + mx * 0.34;
       const pitch = 0.16 - sc * 0.10 - my * 0.18;
-      // Pull back gracefully on portrait mobile so the full sculpted knot fits cleanly
-      const baseDist = aspect < 0.85 ? 7.4 : 5.85;
+      // Pull back gracefully so the full sculpted knot fits cleanly with breathing room below navbar
+      const baseDist = aspect < 0.85 ? 7.6 : 6.28;
       const camDist = baseDist - Math.sin(sc * Math.PI) * 0.42;
 
       const lookX = Math.sin(sc * Math.PI * 2 + 0.5) * 0.22;
+      // On the open 100svh Hero (sc ≈ 0), shift look target slightly downward so the 3D knot floats
+      // gracefully in the open upper-center stage right above the bottom-anchored editorial headline.
+      const heroOpenWeight = Math.max(0, 1 - sc * 7.5);
+      const lookY = -0.24 * heroOpenWeight;
       const camPos: [number, number, number] = [
         lookX + Math.sin(yaw) * Math.cos(pitch) * camDist,
-        Math.sin(pitch) * camDist + 0.15,
+        lookY + Math.sin(pitch) * camDist + 0.15,
         Math.cos(yaw) * Math.cos(pitch) * camDist,
       ];
-      const viewProj = buildPerspectiveLookAt(camPos, [lookX, 0.0, 0.0], 0.72, aspect, 0.5, 40.0);
+      const viewProj = buildPerspectiveLookAt(camPos, [lookX, lookY, 0.0], 0.72, aspect, 0.5, 40.0);
 
       const keyDir = norm3(0.74 - mx * 0.24, 0.58 - my * 0.16, 0.44);
       const vermDir = norm3(0.84 - mx * 0.2, 0.22 - my * 0.15, 0.5);
