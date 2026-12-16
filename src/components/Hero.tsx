@@ -1,30 +1,16 @@
-import { useRef, useState } from 'react';
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'motion/react';
+import { useState } from 'react';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { ArrowDownRight, Check, Copy } from 'lucide-react';
 import { MARQUEE_ITEMS, SITE_META } from '../data/portfolio';
+import { HeroStudioWorkbench } from './HeroStudioWorkbench';
 
 interface HeroProps {
   onCopyEmail: () => void;
 }
 
 export function Hero({ onCopyEmail }: HeroProps) {
-  const stageRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const shouldReduceMotion = useReducedMotion();
-
-  // Scroll-linked subtle parallax on the studio hero plate (compositor transform only)
-  const { scrollYProgress } = useScroll({
-    target: stageRef,
-    offset: ['start end', 'end start'],
-  });
-  const imageY = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? ['0%', '0%'] : ['-4%', '5%']);
 
   // Subtle spring-damped magnetic response on primary CTA (pointer-fine only)
   const btnX = useMotionValue(0);
@@ -124,28 +110,13 @@ export function Hero({ onCopyEmail }: HeroProps) {
           </div>
         </div>
 
-        {/* Full-width Studio Visual Plate with Curtain Reveal */}
-        <div
-          ref={stageRef}
-          className="depth-surface-card relative overflow-hidden rounded-t-2xl border border-b-0 border-[rgba(244,241,234,0.14)]"
-        >
-          <div className="hero-curtain-reveal relative aspect-[16/9] max-h-[540px] w-full overflow-hidden">
-            <motion.img
-              src="/images/hero-studio.jpg"
-              alt="Sculpted matte-black anodized aluminum and basalt monolith blocks lit by directional warm vermilion studio lighting"
-              style={{ y: imageY }}
-              fetchPriority="high"
-              className="h-[112%] w-full object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0A]/80 via-transparent to-[#0B0B0A]/20"
-            />
-          </div>
+        {/* Interactive Studio Code + Live Output Workbench replacing static hero plate */}
+        <div className="depth-surface-card relative overflow-hidden rounded-t-2xl border border-b-0 border-[rgba(244,241,234,0.14)]">
+          <HeroStudioWorkbench />
 
-          {/* Grounded architectural telemetry strip inside hero plate */}
+          {/* Grounded architectural telemetry strip */}
           <div
-            className="hero-decoration-fade grid grid-cols-1 gap-4 border-t border-[rgba(244,241,234,0.11)] bg-[#0F0F0D]/88 px-5 py-4 text-xs sm:grid-cols-3 sm:px-7"
+            className="hero-decoration-fade grid grid-cols-1 gap-4 border-t border-[rgba(244,241,234,0.11)] bg-[#0F0F0D]/90 px-5 py-4 text-xs sm:grid-cols-3 sm:px-7"
             style={{ '--delay': '260ms' } as React.CSSProperties}
           >
             <div className="flex items-center gap-2.5 text-[#F4F1EA]">

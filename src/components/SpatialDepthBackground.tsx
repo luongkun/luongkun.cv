@@ -1,6 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { musicEngine } from '../utils/musicEngine';
 
+export type StudioShaderMood = 'molten' | 'alabaster' | 'ember';
+
+// Lightweight module-level target for zero-re-render live shader mood switching from Hero IDE
+let activeShaderMood: StudioShaderMood = 'molten';
+export function setStudioShaderMood(mood: StudioShaderMood) {
+  activeShaderMood = mood;
+}
+export function getStudioShaderMood(): StudioShaderMood {
+  return activeShaderMood;
+}
+
 // ============================================================================
 // 1. STUDIO BACKDROP SHADER (1 fullscreen triangle, 0 raymarch loops -> <0.1ms)
 // ============================================================================
@@ -197,6 +208,8 @@ uniform vec3 uKeyDir;
 uniform vec3 uVermDir;
 uniform float uTime;
 uniform float uAudio;
+uniform float uChromeMix;   // 0..1 shifts reflections toward cool silver-alabaster chrome
+uniform float uEmberBoost;  // 0..1 intensifies molten vermilion rim energy
 
 const vec3 COL_VOID = vec3(0.0026, 0.0024, 0.0022);
 const vec3 COL_BASALT = vec3(0.015, 0.011, 0.009);
@@ -217,20 +230,24 @@ vec3 studioEnv(vec3 R) {
 
   // Crisp overhead Warm Alabaster softbox highlight strip
   float topDot = dot(R, vec3(-0.358, 0.846, 0.388));
-  col += COL_ALABASTER * (smoothstep(0.84, 0.985, topDot) * 0.16 + smoothstep(0.955, 0.997, topDot) * 0.44);
+  float chromeGain = 1.0 + uChromeMix * 1.15;
+  col += COL_ALABASTER * (smoothstep(0.84, 0.985, topDot) * 0.16 + smoothstep(0.955, 0.997, topDot) * 0.44) * chromeGain;
 
-  // Side-right Signal Vermilion molten studio tube
+  // Side-right Signal Vermilion molten studio tube (shifts cooler toward alabaster in Chrome mode)
+  vec3 accentTube = mix(COL_VERMILION, COL_ALABASTER, uChromeMix * 0.72);
+  vec3 accentCore = mix(COL_EMBER, COL_ALABASTER, uChromeMix * 0.65);
+  float emberGain = 1.0 + uEmberBoost * 0.62;
   float vermDot = dot(R, uVermDir);
-  col += COL_VERMILION * smoothstep(0.62, 0.95, vermDot) * (0.34 + uAudio * 0.26);
-  col += COL_EMBER * smoothstep(0.90, 0.995, vermDot) * (0.62 + uAudio * 0.40);
+  col += accentTube * smoothstep(0.62, 0.95, vermDot) * (0.34 + uAudio * 0.26) * emberGain;
+  col += accentCore * smoothstep(0.90, 0.995, vermDot) * (0.62 + uAudio * 0.40) * emberGain;
 
   // Opposite subtle bronze-alabaster studio bounce strip
   float counterRim = smoothstep(0.75, 0.985, dot(R, vec3(-0.824, -0.08, -0.562)));
-  col += mix(COL_VERMILION, COL_ALABASTER, 0.52) * counterRim * 0.20;
+  col += mix(accentTube, COL_ALABASTER, 0.52) * counterRim * (0.20 + uChromeMix * 0.14);
 
   // Tight glowing horizon line reflected along curved liquid metal
   float horizonLine = exp(-abs(R.y + 0.02) * 18.0);
-  col += COL_VERMILION * horizonLine * 0.13;
+  col += accentTube * horizonLine * (0.13 + uEmberBoost * 0.09);
 
   return col;
 }
@@ -261,15 +278,16 @@ void main() {
   vec3 obsidianBody = vec3(0.0036, 0.0033, 0.0030);
   vec3 col = obsidianBody * (0.5 + diffKey * 1.15 + diffFill * 0.45);
   col += envRefl * (0.26 + 0.74 * fresnel) * ao;
-  col += COL_ALABASTER * specRazor * 0.48;
-  col += COL_VERMILION * specMedium * (0.16 + uAudio * 0.14);
+  col += COL_ALABASTER * specRazor * (0.48 + uChromeMix * 0.35);
+  vec3 rimTint = mix(mix(COL_VERMILION, COL_EMBER, 0.28), COL_ALABASTER, uChromeMix * 0.72);
+  col += mix(COL_VERMILION, COL_ALABASTER, uChromeMix * 0.75) * specMedium * (0.16 + uAudio * 0.14 + uEmberBoost * 0.12);
 
-  // Razor-crisp Molten Vermilion silhouette rim lighting
+  // Razor-crisp silhouette rim lighting
   float rimMask = pow(1.0 - ndotv, 2.7) * smoothstep(-0.3, 0.92, dot(N, uKeyDir) + 0.58);
-  col += mix(COL_VERMILION, COL_EMBER, 0.28) * rimMask * (0.58 + uAudio * 0.38);
+  col += rimTint * rimMask * (0.58 + uAudio * 0.38 + uEmberBoost * 0.36);
 
   // Subtle molten warmth tucked inside overlapping inner folds
-  col += COL_VERMILION * (1.0 - ao) * (0.09 + uAudio * 0.14);
+  col += mix(COL_VERMILION, COL_ALABASTER, uChromeMix * 0.6) * (1.0 - ao) * (0.09 + uAudio * 0.14 + uEmberBoost * 0.10);
 
   // Gentle depth atmosphere so far-back loops recede naturally in 3D space
   float dist = length(uCamPos - vWorldPos);
@@ -572,6 +590,8 @@ export function SpatialDepthBackground() {
       uCamPos: gl.getUniformLocation(meshProg, 'uCamPos'),
       uKeyDir: gl.getUniformLocation(meshProg, 'uKeyDir'),
       uVermDir: gl.getUniformLocation(meshProg, 'uVermDir'),
+      uChromeMix: gl.getUniformLocation(meshProg, 'uChromeMix'),
+      uEmberBoost: gl.getUniformLocation(meshProg, 'uEmberBoost'),
     };
 
     const dustLoc = {
@@ -589,7 +609,15 @@ export function SpatialDepthBackground() {
     let contextLost = false;
 
     const target = { mx: 0.14, my: -0.06, scroll: 0, scrollRaw: 0 };
-    const state = { mx: 0.14, my: -0.06, scroll: 0, scrollRaw: 0, audio: 0 };
+    const state = {
+      mx: 0.14,
+      my: -0.06,
+      scroll: 0,
+      scrollRaw: 0,
+      audio: 0,
+      chromeMix: 0,
+      emberBoost: 0,
+    };
 
     const updateScrollTarget = () => {
       const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -655,6 +683,8 @@ export function SpatialDepthBackground() {
       gl.uniform3f(meshLoc.uCamPos, camPos[0], camPos[1], camPos[2]);
       gl.uniform3f(meshLoc.uKeyDir, keyDir[0], keyDir[1], keyDir[2]);
       gl.uniform3f(meshLoc.uVermDir, vermDir[0], vermDir[1], vermDir[2]);
+      gl.uniform1f(meshLoc.uChromeMix, state.chromeMix);
+      gl.uniform1f(meshLoc.uEmberBoost, state.emberBoost);
 
       const t = time * 0.36;
       const knotPosX = Math.sin(sc * Math.PI * 2 + 0.5) * 0.52;
@@ -808,6 +838,12 @@ export function SpatialDepthBackground() {
 
           const liveEnergy = musicEngine.getAudioEnergy();
           state.audio += (liveEnergy - state.audio) * (1 - Math.exp(-dt * 11.0));
+
+          const targetChrome = activeShaderMood === 'alabaster' ? 1.0 : 0.0;
+          const targetEmber = activeShaderMood === 'ember' ? 1.0 : 0.0;
+          const moodEase = 1 - Math.exp(-dt * 5.0);
+          state.chromeMix += (targetChrome - state.chromeMix) * moodEase;
+          state.emberBoost += (targetEmber - state.emberBoost) * moodEase;
 
           renderFrame();
         }
