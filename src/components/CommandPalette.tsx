@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Copy, FileText, FolderOpen, Hash, Search, X } from 'lucide-react';
+import { ArrowRight, Copy, FileText, Film, FolderOpen, Hash, Search, X } from 'lucide-react';
 import { PROJECTS, SITE_META, type ProjectItem } from '../data/portfolio';
 
 interface CommandPaletteProps {
@@ -7,6 +7,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   onSelectProject: (project: ProjectItem) => void;
   onOpenResume: () => void;
+  onReplayIntro: () => void;
   onCopyEmail: () => void;
 }
 
@@ -15,7 +16,7 @@ interface CommandAction {
   label: string;
   group: 'Navigation' | 'Case Studies' | 'Actions';
   shortcut?: string;
-  icon: 'section' | 'project' | 'copy' | 'resume';
+  icon: 'section' | 'project' | 'copy' | 'resume' | 'intro';
   run: () => void;
 }
 
@@ -28,6 +29,7 @@ export function CommandPalette({
   onClose,
   onSelectProject,
   onOpenResume,
+  onReplayIntro,
   onCopyEmail,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
@@ -98,6 +100,16 @@ export function CommandPalette({
         },
       },
       {
+        id: 'act-intro',
+        label: 'Replay Cinematic Studio Intro',
+        group: 'Actions',
+        icon: 'intro',
+        run: () => {
+          onClose();
+          onReplayIntro();
+        },
+      },
+      {
         id: 'act-email',
         label: `Copy email (${SITE_META.email})`,
         group: 'Actions',
@@ -109,7 +121,7 @@ export function CommandPalette({
         },
       },
     ];
-  }, [onClose, onCopyEmail, onOpenResume, onSelectProject]);
+  }, [onClose, onCopyEmail, onOpenResume, onReplayIntro, onSelectProject]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -217,6 +229,9 @@ export function CommandPalette({
                       )}
                       {item.icon === 'resume' && (
                         <FileText className="h-4 w-4 text-[#EB5E28]" aria-hidden="true" />
+                      )}
+                      {item.icon === 'intro' && (
+                        <Film className="h-4 w-4 text-[#EB5E28]" aria-hidden="true" />
                       )}
                       <span>{item.label}</span>
                     </span>

@@ -147,3 +147,36 @@ export function playSuccess(force = false): void {
     osc.stop(start + 0.16);
   });
 }
+
+/** Cinematic low-warm studio chord when clicking to enter from the intro reel */
+export function playCinemaEnter(): void {
+  const ctx = getContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  // Warm obsidian sub-bass + studio fifth swell (D2 + A2 + D3)
+  [73.42, 110.0, 220.0, 329.63].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = i === 0 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(i === 0 ? 220 : 900, now);
+    filter.frequency.exponentialRampToValueAtTime(240, now + 0.9);
+
+    const peak = i === 0 ? 0.08 : 0.028;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.04 + i * 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 1.0);
+  });
+}

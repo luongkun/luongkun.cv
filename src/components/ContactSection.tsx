@@ -4,6 +4,7 @@ import { SITE_META } from '../data/portfolio';
 
 interface ContactSectionProps {
   onCopyEmail: () => void;
+  onReplayIntro: () => void;
   onNotify: (title: string, description?: string) => void;
 }
 
@@ -13,7 +14,7 @@ interface FormErrors {
   message?: string;
 }
 
-export function ContactSection({ onCopyEmail, onNotify }: ContactSectionProps) {
+export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: ContactSectionProps) {
   const [copied, setCopied] = useState(false);
   const [copyTransitioning, setCopyTransitioning] = useState(false);
 
@@ -265,9 +266,18 @@ export function ContactSection({ onCopyEmail, onNotify }: ContactSectionProps) {
           <p className="font-mono-data">
             © {new Date().getFullYear()} {SITE_META.name} ({SITE_META.handle}). All rights reserved.
           </p>
-          <p className="font-mono-data">
-            Engineered with React 19, Tailwind CSS v4 &amp; Motion · 0.00 CLS
-          </p>
+          <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              onClick={onReplayIntro}
+              className="editorial-link font-mono-data cursor-pointer text-xs text-[#F4F1EA] hover:text-[#EB5E28]"
+            >
+              Replay Intro Reel
+            </button>
+            <p className="font-mono-data">
+              Engineered with React 19, Tailwind CSS v4 &amp; Motion · 0.00 CLS
+            </p>
+          </div>
         </div>
       </div>
     </footer>

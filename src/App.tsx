@@ -9,21 +9,37 @@ import { ContactSection } from './components/ContactSection';
 import { CaseStudyDrawer } from './components/CaseStudyDrawer';
 import { CommandPalette } from './components/CommandPalette';
 import { ResumeModal } from './components/ResumeModal';
+import { CinematicIntro } from './components/CinematicIntro';
 import { Toast, type ToastMessage } from './components/Toast';
 import { SITE_META, type ProjectItem } from './data/portfolio';
 import { playDrawerOpen, playSuccess } from './utils/sound';
 
+function isDirectResumeRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname === '/resume' || window.location.hash === '#resume';
+}
+
 export default function App() {
+  const [introVisible, setIntroVisible] = useState(() => !isDirectResumeRoute());
+  const [heroReplayKey, setHeroReplayKey] = useState(0);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [resumeOpen, setResumeOpen] = useState(
-    () => typeof window !== 'undefined' && (window.location.pathname === '/resume' || window.location.hash === '#resume')
-  );
+  const [resumeOpen, setResumeOpen] = useState(() => isDirectResumeRoute());
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const showToast = useCallback((title: string, description?: string) => {
     playSuccess();
     setToast({ id: Date.now(), title, description });
+  }, []);
+
+  const handleEnterFromIntro = useCallback(() => {
+    setIntroVisible(false);
+    setHeroReplayKey((k) => k + 1);
+  }, []);
+
+  const handleReplayIntro = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setIntroVisible(true);
   }, []);
 
   const handleSelectProject = useCallback((project: ProjectItem) => {
@@ -48,27 +64,36 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (introVisible) {
+          setIntroVisible(false);
+        }
         setCommandOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [introVisible]);
 
   return (
     <div className="min-h-screen bg-[#0B0B0A] text-[#F4F1EA]">
+      <CinematicIntro visible={introVisible} onEnter={handleEnterFromIntro} />
+
       <div className="no-print">
         <Navbar onOpenCommand={() => setCommandOpen(true)} onOpenResume={handleOpenResume} />
 
         <main id="main-content">
-          <Hero onCopyEmail={handleCopyEmail} />
+          <Hero key={heroReplayKey} onCopyEmail={handleCopyEmail} />
           <WorkShowcase onSelectProject={handleSelectProject} />
           <ArchiveIndex />
           <CraftLab />
           <ExperienceSection onOpenResume={handleOpenResume} />
         </main>
 
-        <ContactSection onCopyEmail={handleCopyEmail} onNotify={showToast} />
+        <ContactSection
+          onCopyEmail={handleCopyEmail}
+          onReplayIntro={handleReplayIntro}
+          onNotify={showToast}
+        />
 
         <CaseStudyDrawer
           project={selectedProject}
@@ -81,6 +106,7 @@ export default function App() {
           onClose={() => setCommandOpen(false)}
           onSelectProject={handleSelectProject}
           onOpenResume={handleOpenResume}
+          onReplayIntro={handleReplayIntro}
           onCopyEmail={handleCopyEmail}
         />
 
