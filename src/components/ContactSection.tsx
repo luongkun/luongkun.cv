@@ -206,7 +206,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
                 placeholder="Minh Nguyen · Acme Studio"
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? 'contact-name-error' : undefined}
-                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/75 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] backdrop-blur-sm transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
+                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/84 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
               />
               {errors.name && (
                 <p id="contact-name-error" className="mt-1.5 text-xs text-[#F87171]">
@@ -231,7 +231,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
                 placeholder="you@company.com"
                 aria-invalid={Boolean(errors.email)}
                 aria-describedby={errors.email ? 'contact-email-error' : undefined}
-                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/75 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] backdrop-blur-sm transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
+                className="w-full rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/84 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
               />
               {errors.email && (
                 <p id="contact-email-error" className="mt-1.5 text-xs text-[#F87171]">
@@ -255,7 +255,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
                 placeholder="Tell me what you are building, key technical challenges, and ideal launch window."
                 aria-invalid={Boolean(errors.message)}
                 aria-describedby={errors.message ? 'contact-message-error' : undefined}
-                className="w-full resize-y rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/75 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] backdrop-blur-sm transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
+                className="w-full resize-y rounded-lg border border-[rgba(244,241,234,0.14)] bg-[#0B0B0A]/84 px-4 py-3 text-sm text-[#F4F1EA] placeholder:text-[#7C786E] transition-colors duration-150 focus:border-[#EB5E28] focus:outline-none"
               />
               {errors.message && (
                 <p id="contact-message-error" className="mt-1.5 text-xs text-[#F87171]">

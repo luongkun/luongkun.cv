@@ -63,7 +63,7 @@ export function ExperienceSection({ onOpenResume }: ExperienceSectionProps) {
             <button
               type="button"
               onClick={onOpenResume}
-              className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311]/75 px-5 text-sm font-medium text-[#F4F1EA] backdrop-blur-md hover:border-[#EB5E28] hover:text-[#F47442]"
+              className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311]/84 px-5 text-sm font-medium text-[#F4F1EA] hover:border-[#EB5E28] hover:text-[#F47442]"
             >
               <FileText className="h-4 w-4 text-[#EB5E28]" aria-hidden="true" />
               <span>View Printable Resume / PDF</span>
@@ -99,7 +99,7 @@ export function ExperienceSection({ onOpenResume }: ExperienceSectionProps) {
                     </div>
 
                     <span
-                      className={`mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(244,241,234,0.14)] bg-[#131311]/75 text-[#F4F1EA] backdrop-blur-sm transition-transform duration-200 ${
+                      className={`mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(244,241,234,0.14)] bg-[#131311]/84 text-[#F4F1EA] transition-transform duration-200 ${
                         isOpen ? 'rotate-180 border-[#EB5E28] text-[#EB5E28]' : ''
                       }`}
                       aria-hidden="true"

@@ -285,7 +285,7 @@ export function AboutProfileSection({
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => playClick()}
-                  className="pressable inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A]/75 px-4 text-xs font-medium text-[#F4F1EA] backdrop-blur-sm hover:border-[#EB5E28]"
+                  className="pressable inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A]/82 px-4 text-xs font-medium text-[#F4F1EA] hover:border-[#EB5E28]"
                 >
                   <Github className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>GitHub</span>

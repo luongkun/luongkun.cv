@@ -89,7 +89,7 @@ export function Navbar({ onOpenCommand, onOpenResume }: NavbarProps) {
       <header
         className={`fixed top-0 right-0 left-0 z-40 border-b transition-[background-color,border-color] duration-200 ${
           scrolled
-            ? 'border-[rgba(244,241,234,0.11)] bg-[#0B0B0A]/88 backdrop-blur-md'
+            ? 'border-[rgba(244,241,234,0.11)] bg-[#0B0B0A]/94'
             : 'border-transparent bg-transparent'
         }`}
       >

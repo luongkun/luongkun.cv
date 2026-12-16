@@ -384,26 +384,23 @@ textarea {
 }
 
 /* ============ CARD POINTER SPOTLIGHT + 3D OBSIDIAN GLASS DEPTH ============ */
+/* Zero backdrop-filter blur over 60fps WebGL canvas -> prevents Chrome compositor readback stalls */
 .depth-surface {
-  background-color: rgba(18, 18, 16, 0.72);
-  backdrop-filter: blur(14px) saturate(115%);
-  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  background-color: rgba(15, 15, 13, 0.82);
   box-shadow:
-    0 24px 60px -20px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(244, 241, 234, 0.08);
+    0 24px 60px -20px rgba(0, 0, 0, 0.76),
+    inset 0 1px 0 rgba(244, 241, 234, 0.085);
 }
 
 .depth-surface-card {
   background: linear-gradient(
     165deg,
-    rgba(26, 25, 22, 0.76) 0%,
-    rgba(15, 15, 13, 0.72) 100%
+    rgba(24, 23, 20, 0.86) 0%,
+    rgba(13, 13, 11, 0.84) 100%
   );
-  backdrop-filter: blur(16px) saturate(115%);
-  -webkit-backdrop-filter: blur(16px) saturate(115%);
   box-shadow:
-    0 28px 68px -22px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(244, 241, 234, 0.095);
+    0 28px 68px -22px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(244, 241, 234, 0.1);
 }
 
 .spotlight-card {
@@ -486,6 +483,7 @@ textarea {
   pointer-events: none;
   border-radius: 9999px;
   opacity: 0;
+  will-change: transform;
 }
 
 #studio-cursor-dot {
@@ -510,8 +508,8 @@ textarea {
   transition: stroke 180ms ease;
 }
 
-html.custom-cursor.cursor-visible #studio-cursor-dot,
-html.custom-cursor.cursor-visible #studio-cursor-ring {
+#studio-cursor-dot.is-visible,
+#studio-cursor-ring.is-visible {
   opacity: 1;
 }
 
@@ -520,23 +518,23 @@ html.custom-cursor * {
   cursor: none !important;
 }
 
-html.custom-cursor.cursor-interactive #studio-cursor-ring {
+#studio-cursor-ring.is-interactive {
   width: 52px;
   height: 52px;
   background-color: rgba(235, 94, 40, 0.11);
 }
 
-html.custom-cursor.cursor-interactive #studio-cursor-ring circle {
+#studio-cursor-ring.is-interactive circle {
   stroke: rgba(235, 94, 40, 0.92);
 }
 
-html.custom-cursor.cursor-interactive #studio-cursor-dot {
+#studio-cursor-dot.is-interactive {
   width: 4px;
   height: 4px;
   background: #EB5E28;
 }
 
-html.custom-cursor.cursor-pressed #studio-cursor-ring {
+#studio-cursor-ring.is-pressed {
   width: 24px;
   height: 24px;
   background-color: rgba(235, 94, 40, 0.22);

@@ -133,7 +133,7 @@ export function CraftLab() {
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(244,241,234,0.16)] text-[#F4F1EA] transition-[transform,border-color,background-color] duration-200 ${
                         isOpen
                           ? 'rotate-45 border-[#EB5E28] bg-[#EB5E28] text-[#0B0B0A]'
-                          : 'bg-[#131311]/75 backdrop-blur-sm group-hover:border-[rgba(244,241,234,0.34)]'
+                          : 'bg-[#131311]/84 group-hover:border-[rgba(244,241,234,0.34)]'
                       }`}
                       aria-hidden="true"
                     >
@@ -173,7 +173,7 @@ export function CraftLab() {
                             {cap.tools.map((tool) => (
                               <span
                                 key={tool}
-                                className="font-mono-data rounded-full border border-[rgba(244,241,234,0.13)] bg-[#131311]/75 px-3 py-1 text-xs text-[#F4F1EA] backdrop-blur-sm"
+                                className="font-mono-data rounded-full border border-[rgba(244,241,234,0.13)] bg-[#131311]/84 px-3 py-1 text-xs text-[#F4F1EA]"
                               >
                                 {tool}
                               </span>
@@ -247,7 +247,7 @@ export function CraftLab() {
             </div>
 
             {/* Interactive Track & Draggable Spring Puck */}
-            <div className="mt-5 rounded-xl border border-[rgba(244,241,234,0.11)] bg-[#0B0B0A]/75 p-5 backdrop-blur-sm">
+            <div className="mt-5 rounded-xl border border-[rgba(244,241,234,0.11)] bg-[#0B0B0A]/84 p-5">
               <div className="mb-3 flex items-center justify-between gap-3 text-xs text-[#A5A196]">
                 <span>Drag the puck or press Trigger Impulse</span>
                 <span className="font-mono-data shrink-0 whitespace-nowrap text-[#F4F1EA]">

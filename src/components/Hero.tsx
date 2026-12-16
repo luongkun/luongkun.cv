@@ -107,7 +107,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="pressable inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311]/75 px-5 text-sm font-medium text-[#F4F1EA] backdrop-blur-md hover:border-[rgba(244,241,234,0.36)] hover:bg-[#1B1B18]/85"
+                className="pressable inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#131311]/86 px-5 text-sm font-medium text-[#F4F1EA] hover:border-[rgba(244,241,234,0.36)] hover:bg-[#1B1B18]/92"
               >
                 <span className="relative flex h-4 w-4 items-center justify-center">
                   {copied ? (
@@ -145,7 +145,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
 
           {/* Grounded architectural telemetry strip inside hero plate */}
           <div
-            className="hero-decoration-fade grid grid-cols-1 gap-4 border-t border-[rgba(244,241,234,0.11)] bg-[#0F0F0D]/72 px-5 py-4 text-xs backdrop-blur-md sm:grid-cols-3 sm:px-7"
+            className="hero-decoration-fade grid grid-cols-1 gap-4 border-t border-[rgba(244,241,234,0.11)] bg-[#0F0F0D]/88 px-5 py-4 text-xs sm:grid-cols-3 sm:px-7"
             style={{ '--delay': '260ms' } as React.CSSProperties}
           >
             <div className="flex items-center gap-2.5 text-[#F4F1EA]">
@@ -164,7 +164,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
 
       {/* Discipline Marquee Strip */}
       <div
-        className="marquee-wrap relative z-10 overflow-hidden border-t border-[rgba(244,241,234,0.11)] bg-[#0E0E0C]/62 py-3.5 backdrop-blur-md"
+        className="marquee-wrap relative z-10 overflow-hidden border-t border-[rgba(244,241,234,0.11)] bg-[#0E0E0C]/82 py-3.5"
         aria-label="Core engineering disciplines"
       >
         <div className="marquee-track">

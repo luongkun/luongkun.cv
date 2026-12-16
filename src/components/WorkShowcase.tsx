@@ -144,7 +144,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
                     {flagship.stack.slice(0, 4).map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-full border border-[rgba(244,241,234,0.13)] bg-[#0B0B0A]/70 px-3 py-1 text-xs text-[#A5A196] backdrop-blur-sm"
+                        className="rounded-full border border-[rgba(244,241,234,0.13)] bg-[#0B0B0A]/80 px-3 py-1 text-xs text-[#A5A196]"
                       >
                         {tech}
                       </span>
@@ -222,7 +222,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
                   <button
                     type="button"
                     onClick={() => onSelectProject(project)}
-                    className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A]/75 px-4 text-sm font-medium text-[#F4F1EA] backdrop-blur-sm hover:border-[#EB5E28] hover:text-[#F47442]"
+                    className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[rgba(244,241,234,0.18)] bg-[#0B0B0A]/84 px-4 text-sm font-medium text-[#F4F1EA] hover:border-[#EB5E28] hover:text-[#F47442]"
                   >
                     <span>Inspect</span>
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -276,7 +276,7 @@ export function WorkShowcase({ onSelectProject }: WorkShowcaseProps) {
                     {fourth.stack.slice(0, 4).map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-full border border-[rgba(244,241,234,0.13)] bg-[#0B0B0A]/70 px-3 py-1 text-xs text-[#A5A196] backdrop-blur-sm"
+                        className="rounded-full border border-[rgba(244,241,234,0.13)] bg-[#0B0B0A]/80 px-3 py-1 text-xs text-[#A5A196]"
                       >
                         {tech}
                       </span>

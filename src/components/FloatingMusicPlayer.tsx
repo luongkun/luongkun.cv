@@ -67,7 +67,7 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
           animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.96 }}
           transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1], delay: 0.18 }}
-          className={`no-print fixed right-4 bottom-4 z-40 overflow-hidden rounded-2xl border bg-[#121210]/94 text-[#F4F1EA] shadow-[0_20px_50px_rgba(0,0,0,0.68)] backdrop-blur-md transition-[width,border-color] duration-300 sm:right-5 sm:bottom-5 ${
+          className={`no-print fixed right-4 bottom-4 z-40 overflow-hidden rounded-2xl border bg-[#121210]/96 text-[#F4F1EA] shadow-[0_20px_50px_rgba(0,0,0,0.72)] transition-[width,border-color] duration-300 sm:right-5 sm:bottom-5 ${
             expanded
               ? 'w-[min(340px,calc(100vw-24px))] border-[rgba(235,94,40,0.42)]'
               : 'w-[min(316px,calc(100vw-24px))] border-[rgba(244,241,234,0.14)] hover:border-[rgba(235,94,40,0.35)]'

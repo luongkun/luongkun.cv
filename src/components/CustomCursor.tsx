@@ -6,7 +6,8 @@ const INTERACTIVE_SELECTOR =
 /**
  * Zero-lag DPR-snapped Custom SVG Cursor (dot + non-scaling-stroke SVG ring).
  * Strictly active only on pointer-fine desktop devices with reduced-motion off.
- * Updates DOM transforms directly via getCoalescedEvents (zero React re-renders per frame).
+ * Toggles visual state classes directly on the cursor nodes (never on <html>)
+ * to guarantee zero full-document style recalculations while moving the mouse.
  */
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
@@ -22,11 +23,24 @@ export function CustomCursor() {
     const ring = ringRef.current;
     if (!dot || !ring) return;
 
-    const position = (el: HTMLDivElement, x: number, y: number) => {
+    let customEnabled = false;
+    let isVisible = false;
+    let isInteractive = false;
+    let isPressed = false;
+    let lastTarget: EventTarget | null = null;
+
+    const setCursorClasses = (cls: string, on: boolean) => {
+      dot.classList.toggle(cls, on);
+      ring.classList.toggle(cls, on);
+    };
+
+    const position = (x: number, y: number) => {
       const dpr = window.devicePixelRatio || 1;
       const sx = Math.round(x * dpr) / dpr;
       const sy = Math.round(y * dpr) / dpr;
-      el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
+      const tr = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -50%)`;
+      dot.style.transform = tr;
+      ring.style.transform = tr;
     };
 
     const handleMove = (ev: PointerEvent) => {
@@ -34,24 +48,53 @@ export function CustomCursor() {
       const list = typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : null;
       const latest = list && list.length ? list[list.length - 1] : ev;
 
-      position(dot, latest.clientX, latest.clientY);
-      position(ring, latest.clientX, latest.clientY);
+      position(latest.clientX, latest.clientY);
 
-      if (!root.classList.contains('custom-cursor')) {
+      if (!customEnabled) {
+        customEnabled = true;
         root.classList.add('custom-cursor');
       }
-      root.classList.add('cursor-visible');
+      if (!isVisible) {
+        isVisible = true;
+        setCursorClasses('is-visible', true);
+      }
 
-      const target = ev.target as Element | null;
-      root.classList.toggle('cursor-interactive', Boolean(target?.closest?.(INTERACTIVE_SELECTOR)));
+      if (ev.target !== lastTarget) {
+        lastTarget = ev.target;
+        const target = ev.target as Element | null;
+        const nextInteractive = Boolean(target?.closest?.(INTERACTIVE_SELECTOR));
+        if (nextInteractive !== isInteractive) {
+          isInteractive = nextInteractive;
+          setCursorClasses('is-interactive', nextInteractive);
+        }
+      }
     };
 
-    const onDown = () => root.classList.add('cursor-pressed');
-    const onUp = () => root.classList.remove('cursor-pressed');
-    const onLeave = () => root.classList.remove('cursor-visible');
+    const onDown = () => {
+      if (!isPressed) {
+        isPressed = true;
+        setCursorClasses('is-pressed', true);
+      }
+    };
+
+    const onUp = () => {
+      if (isPressed) {
+        isPressed = false;
+        setCursorClasses('is-pressed', false);
+      }
+    };
+
+    const onLeave = () => {
+      if (isVisible) {
+        isVisible = false;
+        setCursorClasses('is-visible', false);
+      }
+    };
+
     const onEnter = () => {
-      if (root.classList.contains('custom-cursor')) {
-        root.classList.add('cursor-visible');
+      if (customEnabled && !isVisible) {
+        isVisible = true;
+        setCursorClasses('is-visible', true);
       }
     };
 
@@ -67,12 +110,10 @@ export function CustomCursor() {
       window.removeEventListener('pointerup', onUp);
       document.removeEventListener('pointerleave', onLeave);
       document.removeEventListener('pointerenter', onEnter);
-      root.classList.remove(
-        'custom-cursor',
-        'cursor-visible',
-        'cursor-interactive',
-        'cursor-pressed'
-      );
+      root.classList.remove('custom-cursor');
+      setCursorClasses('is-visible', false);
+      setCursorClasses('is-interactive', false);
+      setCursorClasses('is-pressed', false);
     };
   }, []);
 
