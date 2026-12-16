@@ -69,8 +69,8 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
           transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1], delay: 0.18 }}
           className={`no-print fixed right-4 bottom-4 z-40 overflow-hidden rounded-2xl border bg-[#121210]/94 text-[#F4F1EA] shadow-[0_20px_50px_rgba(0,0,0,0.68)] backdrop-blur-md transition-[width,border-color] duration-300 sm:right-5 sm:bottom-5 ${
             expanded
-              ? 'w-[min(336px,calc(100vw-32px))] border-[rgba(235,94,40,0.42)]'
-              : 'w-[min(286px,calc(100vw-32px))] border-[rgba(244,241,234,0.14)] hover:border-[rgba(235,94,40,0.35)]'
+              ? 'w-[min(340px,calc(100vw-24px))] border-[rgba(235,94,40,0.42)]'
+              : 'w-[min(316px,calc(100vw-24px))] border-[rgba(244,241,234,0.14)] hover:border-[rgba(235,94,40,0.35)]'
           }`}
         >
           {/* Compact Top Row */}
@@ -125,7 +125,9 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
               <button
                 type="button"
                 onClick={() => musicEngine.prev()}
-                className="pressable inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#A5A196] hover:bg-[#1E1E1A] hover:text-[#F4F1EA]"
+                className={`pressable h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#A5A196] hover:bg-[#1E1E1A] hover:text-[#F4F1EA] ${
+                  expanded ? 'inline-flex' : 'hidden sm:inline-flex'
+                }`}
                 aria-label="Previous track"
               >
                 <SkipBack className="h-3.5 w-3.5" />

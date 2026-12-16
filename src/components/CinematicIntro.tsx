@@ -329,10 +329,11 @@ export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
               : { opacity: 0, transition: { duration: 0.85, ease: [0.77, 0, 0.175, 1] } }
           }
           style={{
-            background:
-              'radial-gradient(125% 82% at 50% -10%, rgba(235, 94, 40, 0.17) 0%, #140D0B 34%, #0B0B0A 72%)',
+            backgroundColor: '#0B0B0A',
+            backgroundImage:
+              'radial-gradient(125% 82% at 50% -10%, rgba(235, 94, 40, 0.19) 0%, rgba(20, 13, 11, 0.96) 36%, #0B0B0A 72%)',
           }}
-          className="no-print fixed inset-0 z-[80] overflow-hidden text-[#F4F1EA] select-none"
+          className="no-print fixed inset-0 z-[80] overflow-hidden bg-[#0B0B0A] text-[#F4F1EA] select-none"
         >
           {/* Real-time 60/120fps Canvas Stage */}
           <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />

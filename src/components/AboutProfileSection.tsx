@@ -122,7 +122,7 @@ export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) 
               {/* Terminal typed line */}
               <div className="inline-flex items-center gap-2 font-mono-data text-xs tracking-[0.14em] text-[#EB5E28] uppercase sm:text-sm">
                 <Terminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>&gt; {typedText}</span>
+                <span>{typedText}</span>
                 <span
                   aria-hidden="true"
                   className={`inline-block h-4 w-2 bg-[#EB5E28] align-middle ${
