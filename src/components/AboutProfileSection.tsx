@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, FileText, Github, Terminal } from 'lucide-react';
 import { SITE_META } from '../data/portfolio';
+import { useLanyard, type DiscordStatus } from '../hooks/useLanyard';
 import { playClick } from '../utils/sound';
 
 interface AboutProfileSectionProps {
@@ -21,22 +22,38 @@ const PROFILE_STATS = [
   { target: 99, suffix: '%', label: 'Lighthouse Perf' },
 ];
 
-const ID_SPECS = [
-  { label: 'Handle', value: 'luongkun.cv' },
-  { label: 'Focus', value: 'Full-Stack & Motion' },
-  { label: 'Base', value: 'Ho Chi Minh City' },
-  { label: 'Since', value: '2021' },
-];
+const STATUS_META: Record<
+  DiscordStatus,
+  { label: string; dotColor: string; ringLabel: string }
+> = {
+  online: { label: 'Online', dotColor: '#23A55A', ringLabel: 'Discord: Online' },
+  idle: { label: 'Idle', dotColor: '#F0B232', ringLabel: 'Discord: Idle' },
+  dnd: { label: 'Do Not Disturb', dotColor: '#F23F43', ringLabel: 'Discord: Do Not Disturb' },
+  offline: { label: 'Offline', dotColor: '#7C786E', ringLabel: 'Discord: Offline' },
+};
 
 /**
  * Gaming-Bio / Creator Profile Section:
  * - Left: Terminal typewriter heading + word-by-word reveal bio + animated quartic stat counters.
- * - Right: Rotating conic-halo Creator ID Card with sculptural avatar, specs, and pointer spotlight.
+ * - Right: Creator ID Card with realtime Discord avatar + decoration + presence synced via Lanyard.
  */
 export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, margin: '-90px' });
   const reduced = useReducedMotion();
+
+  const lanyard = useLanyard(SITE_META.discordId);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [decorationFailed, setDecorationFailed] = useState(false);
+
+  // Reset error guards whenever Lanyard pushes a fresh realtime avatar / decoration hash
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [lanyard.avatarUrl]);
+
+  useEffect(() => {
+    setDecorationFailed(false);
+  }, [lanyard.decorationUrl]);
 
   const fullPrompt = `hello, I'm ${SITE_META.name}`;
   const [typedText, setTypedText] = useState(reduced ? fullPrompt : '');
@@ -88,6 +105,21 @@ export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) 
     el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
     el.style.setProperty('--my', `${e.clientY - rect.top}px`);
   };
+
+  const statusInfo = STATUS_META[lanyard.status];
+  const avatarSrc =
+    !avatarFailed && lanyard.avatarUrl ? lanyard.avatarUrl : '/images/hero-studio.jpg';
+  const showDecoration = !decorationFailed && Boolean(lanyard.decorationUrl);
+
+  const idSpecs = [
+    { label: 'Handle', value: SITE_META.handle },
+    { label: 'Discord', value: lanyard.username ? `@${lanyard.username}` : 'Syncing…' },
+    {
+      label: 'Presence',
+      value: lanyard.activityText || statusInfo.label,
+    },
+    { label: 'Base', value: 'Ho Chi Minh City' },
+  ];
 
   let runningWordIdx = 0;
 
@@ -141,9 +173,7 @@ export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) 
                       return (
                         <span
                           key={`${pIdx}-${wIdx}`}
-                          style={
-                            !reduced ? { transitionDelay: `${delayMs}ms` } : undefined
-                          }
+                          style={!reduced ? { transitionDelay: `${delayMs}ms` } : undefined}
                           className={`bio-word ${inView || reduced ? 'is-visible' : ''}`}
                         >
                           {word}{' '}
@@ -171,41 +201,59 @@ export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) 
             </dl>
           </div>
 
-          {/* Right 5 cols: Creator / Gamer ID Card with Rotating Conic Halo Ring */}
+          {/* Right 5 cols: Creator / Gamer ID Card with Realtime Lanyard Discord Avatar */}
           <aside
             onPointerMove={handleSpotlightMove}
             className="spotlight-card flex flex-col justify-between rounded-2xl border border-[rgba(244,241,234,0.14)] bg-gradient-to-b from-[#171614] to-[#10100E] p-6 sm:p-8 lg:col-span-5"
           >
             {/* Card Top Telemetry */}
             <div className="relative z-10 flex items-center justify-between font-mono-data text-[11px] tracking-[0.12em] text-[#A5A196] uppercase">
-              <span className="flex items-center gap-2 text-[#F4F1EA]">
-                <span className="h-2 w-2 rounded-full bg-[#4ADE80]" aria-hidden="true" />
-                ID · LK-2026
+              <span className="flex items-center gap-2 text-[#F4F1EA]" title={statusInfo.ringLabel}>
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: statusInfo.dotColor }}
+                  aria-hidden="true"
+                />
+                <span>{lanyard.connected ? `LIVE · ${lanyard.status.toUpperCase()}` : 'ID · LK-2026'}</span>
               </span>
               <span>HO CHI MINH CITY, VN</span>
             </div>
 
-            {/* Center Rotating Halo Avatar + Handle */}
+            {/* Center Realtime Discord Avatar + Rotating Halo Ring + Discord Decoration */}
             <div className="relative z-10 my-7 flex flex-col items-center text-center">
               <div className="avatar-orbit-wrap relative h-32 w-32">
                 <div className="avatar-orbit-ring" aria-hidden="true" />
                 <div className="relative h-full w-full overflow-hidden rounded-full border border-[rgba(244,241,234,0.2)] bg-[#0B0B0A]">
                   <img
-                    src="/images/hero-studio.jpg"
-                    alt="Luong Kun studio sculptural emblem"
-                    className="h-full w-full scale-125 object-cover object-center transition-transform duration-700 hover:scale-135"
+                    src={avatarSrc}
+                    alt={`${SITE_META.name} Discord avatar`}
+                    onError={() => setAvatarFailed(true)}
+                    className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-105"
                   />
-                  {/* Subtle centered monogram watermark on avatar */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0B0B0A]/28"
-                  >
-                    <svg width="34" height="34" viewBox="0 0 16 16" fill="none">
-                      <path d="M3 2.5H5.5V11H12.5V13.5H3V2.5Z" fill="#F4F1EA" />
-                      <circle cx="11.5" cy="4.5" r="2.1" fill="#EB5E28" />
-                    </svg>
-                  </span>
                 </div>
+
+                {/* Live Discord Avatar Decoration Overlay (when equipped) */}
+                {showDecoration && lanyard.decorationUrl && (
+                  <img
+                    src={lanyard.decorationUrl}
+                    alt=""
+                    aria-hidden="true"
+                    onError={() => setDecorationFailed(true)}
+                    className="pointer-events-none absolute -inset-[10%] z-10 h-[120%] w-[120%] max-w-none object-contain"
+                  />
+                )}
+
+                {/* Live Discord Presence Status Pill on bottom-right rim */}
+                <span
+                  title={statusInfo.ringLabel}
+                  aria-label={statusInfo.ringLabel}
+                  className="absolute right-1 bottom-1 z-20 flex h-6 w-6 items-center justify-center rounded-full border-[3px] border-[#131311]"
+                  style={{ backgroundColor: statusInfo.dotColor }}
+                >
+                  {lanyard.status === 'dnd' && (
+                    <span className="h-[2.5px] w-2.5 rounded-full bg-[#131311]" aria-hidden="true" />
+                  )}
+                </span>
               </div>
 
               <h3 className="font-display mt-5 text-2xl font-bold tracking-[-0.03em] text-[#F4F1EA] sm:text-3xl">
@@ -217,10 +265,10 @@ export function AboutProfileSection({ onOpenResume }: AboutProfileSectionProps) 
             {/* Key-Value Identity Spec Ledger */}
             <div className="relative z-10 space-y-5">
               <dl className="divide-y divide-[rgba(244,241,234,0.1)] border-y border-[rgba(244,241,234,0.1)] text-xs">
-                {ID_SPECS.map((row) => (
-                  <div key={row.label} className="flex items-center justify-between py-2.5">
-                    <dt className="font-mono-data text-[#A5A196]">{row.label}</dt>
-                    <dd className="font-medium text-[#F4F1EA]">{row.value}</dd>
+                {idSpecs.map((row) => (
+                  <div key={row.label} className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="font-mono-data shrink-0 text-[#A5A196]">{row.label}</dt>
+                    <dd className="truncate text-right font-medium text-[#F4F1EA]">{row.value}</dd>
                   </div>
                 ))}
               </dl>

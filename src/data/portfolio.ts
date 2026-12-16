@@ -68,6 +68,7 @@ export interface MotionPreset {
 export const SITE_META = {
   name: 'Luong Kun',
   handle: 'luongkun.cv',
+  discordId: '1222143238056574990',
   role: 'Full-Stack & Creative Developer',
   location: 'Ho Chi Minh City, VN',
   timezone: 'Asia/Ho_Chi_Minh',
