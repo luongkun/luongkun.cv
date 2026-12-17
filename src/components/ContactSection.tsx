@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, Copy, Github, Linkedin, Send, Twitter } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Copy, Eye, Github, Heart, Linkedin, Send, Twitter } from 'lucide-react';
 import { SITE_META } from '../data/portfolio';
+import type { SiteStatsState } from '../hooks/useSiteStats';
 import { DiscordMark } from './DiscordServerCard';
 
 interface ContactSectionProps {
   onCopyEmail: () => void;
   onReplayIntro: () => void;
   onNotify: (title: string, description?: string) => void;
+  siteStats: SiteStatsState;
 }
 
 interface FormErrors {
@@ -15,14 +17,22 @@ interface FormErrors {
   message?: string;
 }
 
-export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: ContactSectionProps) {
+export function ContactSection({
+  onCopyEmail,
+  onReplayIntro,
+  onNotify,
+  siteStats,
+}: ContactSectionProps) {
   const [copied, setCopied] = useState(false);
   const [copyTransitioning, setCopyTransitioning] = useState(false);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState(''); // Invisible spam honeypot
   const [errors, setErrors] = useState<FormErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [deliveredNotice, setDeliveredNotice] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Blur-masked smooth crossfade for email copy feedback (Emil Kowalski recipe)
@@ -56,23 +66,50 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
     return next;
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
+    setDeliveredNotice(false);
+
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
-    window.setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          website,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+
+      if (!res.ok || !data?.ok) {
+        setSubmitError(
+          data?.error || 'Could not deliver brief right now. Please email hello@luongkun.cv directly.'
+        );
+        return;
+      }
+
+      const senderName = name.trim();
       setName('');
       setEmail('');
       setMessage('');
+      setDeliveredNotice(true);
       onNotify(
-        'Inquiry drafted & received',
-        `Thanks, ${name.trim()}. I reply to every brief within 24 hours.`
+        'Brief delivered to Gmail',
+        `Thanks, ${senderName}. Forwarded straight to Luong Kun’s inbox.`
       );
-    }, 480);
+    } catch {
+      setSubmitError('Network error while sending. Please email hello@luongkun.cv directly.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -190,6 +227,18 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
           >
             <h3 className="font-display text-xl font-semibold text-[#F4F1EA]">Send a Brief</h3>
 
+            {/* Invisible honeypot trap against automated spam bots */}
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
+
             <div>
               <label htmlFor="contact-name" className="mb-1.5 block text-xs font-medium text-[#D4D0C5]">
                 Your name
@@ -264,22 +313,59 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
               )}
             </div>
 
+            {submitError && (
+              <p role="alert" className="rounded-lg border border-[#F87171]/35 bg-[#F87171]/10 px-3.5 py-2.5 text-xs text-[#FCA5A5]">
+                {submitError}
+              </p>
+            )}
+
+            {deliveredNotice && (
+              <p
+                role="status"
+                className="flex items-center gap-2 rounded-lg border border-[#4ADE80]/35 bg-[#4ADE80]/10 px-3.5 py-2.5 text-xs text-[#86EFAC]"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Delivered straight to Luong Kun&apos;s Gmail inbox. I&apos;ll reply soon.</span>
+              </p>
+            )}
+
             <button
               type="submit"
               disabled={submitting}
               className="pressable inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#EB5E28] px-6 text-sm font-semibold text-[#0B0B0A] hover:bg-[#F47442] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
-              <span>{submitting ? 'Sending brief...' : 'Send Project Brief'}</span>
+              <span>{submitting ? 'Forwarding to Gmail...' : 'Send Project Brief'}</span>
             </button>
           </form>
         </div>
 
         {/* Bottom Colophon */}
-        <div className="flex flex-col items-start justify-between gap-4 pt-8 text-xs text-[#A5A196] sm:flex-row sm:items-center">
-          <p className="font-mono-data">
-            © {new Date().getFullYear()} {SITE_META.name} ({SITE_META.handle}). All rights reserved.
-          </p>
+        <div className="flex flex-col items-start justify-between gap-4 pt-8 pr-16 text-xs text-[#A5A196] sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="font-mono-data">
+              © {new Date().getFullYear()} {SITE_META.name} ({SITE_META.handle}). All rights reserved.
+            </p>
+            <span className="inline-flex items-center gap-1.5 font-mono-data text-[#D4D0C5]">
+              <Eye className="h-3.5 w-3.5 text-[#7C786E]" aria-hidden="true" />
+              <span>{siteStats.views !== null ? siteStats.views.toLocaleString() : '—'}</span>
+            </span>
+            <button
+              type="button"
+              onClick={siteStats.sendRespect}
+              disabled={siteStats.userRespects >= siteStats.maxUserRespects}
+              className="pressable inline-flex cursor-pointer items-center gap-1.5 font-mono-data text-[#F4F1EA] hover:text-[#EB5E28] disabled:cursor-default"
+              aria-label="Send respect"
+            >
+              <Heart
+                className={`h-3.5 w-3.5 ${
+                  siteStats.userRespects > 0 ? 'fill-[#EB5E28] text-[#EB5E28]' : 'text-[#EB5E28]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{siteStats.respects !== null ? siteStats.respects.toLocaleString() : '—'}</span>
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-5">
             <button
               type="button"
@@ -289,7 +375,7 @@ export function ContactSection({ onCopyEmail, onReplayIntro, onNotify }: Contact
               Replay Intro Reel
             </button>
             <p className="font-mono-data">
-              Engineered with React 19, Tailwind CSS v4 &amp; Motion · 0.00 CLS
+              Cloudflare Workers · KV · Email Routing · 0.00 CLS
             </p>
           </div>
         </div>

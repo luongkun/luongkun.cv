@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
-import { ArrowUpRight, FileText, Github, Terminal } from 'lucide-react';
+import { ArrowUpRight, Eye, FileText, Github, Heart, Terminal } from 'lucide-react';
 import { SITE_META } from '../data/portfolio';
 import { useLanyard, type DiscordStatus } from '../hooks/useLanyard';
+import type { SiteStatsState } from '../hooks/useSiteStats';
 import { DiscordServerCard } from './DiscordServerCard';
+import { LiveActivityAndGithub } from './LiveActivityAndGithub';
 import { playClick } from '../utils/sound';
 
 interface AboutProfileSectionProps {
   onOpenResume: () => void;
   onCopyDiscordInvite: () => void;
+  siteStats: SiteStatsState;
 }
 
 const BIO_PARAGRAPHS = [
@@ -42,6 +45,7 @@ const STATUS_META: Record<
 export function AboutProfileSection({
   onOpenResume,
   onCopyDiscordInvite,
+  siteStats,
 }: AboutProfileSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, margin: '-90px' });
@@ -134,16 +138,58 @@ export function AboutProfileSection({
     >
       <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
         <div className="mb-12 flex flex-col justify-between gap-5 border-b border-[rgba(244,241,234,0.11)] pb-7 md:flex-row md:items-end">
-          <h2
-            id="about-heading"
-            className="font-display text-[clamp(2.25rem,5vw,4rem)] leading-[0.98] font-bold tracking-[-0.03em] text-[#F4F1EA]"
-          >
-            Profile &amp; Dossier
-          </h2>
-          <p className="max-w-[44ch] text-base text-[#A5A196]">
-            The builder behind the systems — engineering discipline paired with interactive studio
-            craft.
-          </p>
+          <div className="space-y-3">
+            <h2
+              id="about-heading"
+              className="font-display text-[clamp(2.25rem,5vw,4rem)] leading-[0.98] font-bold tracking-[-0.03em] text-[#F4F1EA]"
+            >
+              Profile &amp; Dossier
+            </h2>
+            <p className="max-w-[48ch] text-base text-[#A5A196]">
+              The builder behind the systems — engineering discipline paired with interactive studio
+              craft.
+            </p>
+          </div>
+
+          {/* Live Global Edge Views & Tactile Respect Pill (Cloudflare KV) */}
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-end">
+            <div
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[rgba(244,241,234,0.14)] bg-[#131311]/86 px-3.5 font-mono-data text-xs text-[#D4D0C5]"
+              title="Live global visits persisted on Cloudflare KV"
+            >
+              <Eye className="h-3.5 w-3.5 text-[#A5A196]" aria-hidden="true" />
+              <span>{siteStats.views !== null ? siteStats.views.toLocaleString() : '—'} views</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={siteStats.sendRespect}
+              disabled={siteStats.userRespects >= siteStats.maxUserRespects}
+              title={
+                siteStats.userRespects >= siteStats.maxUserRespects
+                  ? 'Thanks for the love (10/10 sent)'
+                  : 'Send Respect (live global counter)'
+              }
+              className={`pressable group inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border px-4 font-mono-data text-xs font-medium transition-colors disabled:cursor-default ${
+                siteStats.userRespects > 0
+                  ? 'border-[#EB5E28]/60 bg-[#EB5E28]/16 text-[#F4F1EA]'
+                  : 'border-[rgba(244,241,234,0.16)] bg-[#131311]/86 text-[#F4F1EA] hover:border-[#EB5E28]'
+              }`}
+            >
+              <Heart
+                className={`h-3.5 w-3.5 transition-transform duration-150 group-active:scale-125 ${
+                  siteStats.userRespects > 0 ? 'fill-[#EB5E28] text-[#EB5E28]' : 'text-[#EB5E28]'
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                {siteStats.respects !== null ? siteStats.respects.toLocaleString() : '—'}
+              </span>
+              <span className="text-[#A5A196]">
+                {siteStats.userRespects >= siteStats.maxUserRespects ? 'Max ♥' : 'Respect'}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
@@ -301,6 +347,9 @@ export function AboutProfileSection({
             </div>
           </aside>
         </div>
+
+        {/* Realtime Lanyard Spotify / Activity + Live Edge-Cached GitHub Contributions */}
+        <LiveActivityAndGithub lanyard={lanyard} />
 
         {/* Realtime Synced Discord Server Community Invite Card */}
         <DiscordServerCard onCopyInvite={onCopyDiscordInvite} />

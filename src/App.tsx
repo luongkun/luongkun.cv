@@ -16,6 +16,7 @@ import { CustomCursor } from './components/CustomCursor';
 import { SpatialDepthBackground } from './components/SpatialDepthBackground';
 import { Toast, type ToastMessage } from './components/Toast';
 import { SITE_META, type ProjectItem } from './data/portfolio';
+import { useSiteStats } from './hooks/useSiteStats';
 import { playDrawerOpen, playSuccess } from './utils/sound';
 
 function isDirectResumeRoute(): boolean {
@@ -30,6 +31,7 @@ export default function App() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(() => isDirectResumeRoute());
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const siteStats = useSiteStats();
 
   const showToast = useCallback((title: string, description?: string) => {
     playSuccess();
@@ -99,6 +101,7 @@ export default function App() {
           <AboutProfileSection
             onOpenResume={handleOpenResume}
             onCopyDiscordInvite={handleCopyDiscordInvite}
+            siteStats={siteStats}
           />
           <WorkShowcase onSelectProject={handleSelectProject} />
           <ArchiveIndex />
@@ -110,6 +113,7 @@ export default function App() {
           onCopyEmail={handleCopyEmail}
           onReplayIntro={handleReplayIntro}
           onNotify={showToast}
+          siteStats={siteStats}
         />
 
         <CaseStudyDrawer
