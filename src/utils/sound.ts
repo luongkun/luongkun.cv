@@ -6,12 +6,13 @@
 const STORAGE_KEY = 'luongkun-sound-enabled';
 
 let audioCtx: AudioContext | null = null;
-let enabled = false;
+let enabled = true;
 
 try {
-  enabled = window.localStorage.getItem(STORAGE_KEY) === '1';
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  enabled = stored === '0' ? false : true;
 } catch {
-  enabled = false;
+  enabled = true;
 }
 
 function getContext(): AudioContext | null {

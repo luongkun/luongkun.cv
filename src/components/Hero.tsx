@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
+import { motion, useMotionValue, useSpring } from 'motion/react';
 import { ArrowDownRight, Check, Copy } from 'lucide-react';
 import { MARQUEE_ITEMS, SITE_META } from '../data/portfolio';
 import {
@@ -22,7 +22,6 @@ const LIGHT_MODES: Array<{ id: StudioShaderMood; label: string; dot: string }> =
 export function Hero({ onCopyEmail }: HeroProps) {
   const [copied, setCopied] = useState(false);
   const [mood, setMood] = useState<StudioShaderMood>(() => getStudioShaderMood());
-  const shouldReduceMotion = useReducedMotion();
 
   // Subtle spring-damped magnetic response on primary CTA (pointer-fine only)
   const btnX = useMotionValue(0);
@@ -31,7 +30,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
   const smoothY = useSpring(btnY, { stiffness: 320, damping: 24 });
 
   const handleMagneticMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
-    if (shouldReduceMotion || e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse') return;
     const rect = e.currentTarget.getBoundingClientRect();
     const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
     const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
@@ -180,7 +179,7 @@ export function Hero({ onCopyEmail }: HeroProps) {
 
           {/* Grounded Studio Telemetry Bar */}
           <div
-            className="hero-decoration-fade flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[rgba(244,241,234,0.12)] py-4 text-xs"
+            className="hero-decoration-fade flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[rgba(244,241,234,0.12)] py-4 pr-24 text-xs sm:pr-0"
             style={{ '--delay': '240ms' } as React.CSSProperties}
           >
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">

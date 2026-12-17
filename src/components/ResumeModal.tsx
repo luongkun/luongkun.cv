@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Printer, X } from 'lucide-react';
 import { CAPABILITIES, EXPERIENCE, PROJECTS, SITE_META } from '../data/portfolio';
 import { playClick } from '../utils/sound';
@@ -14,8 +14,6 @@ interface ResumeModalProps {
  * so "Print / Save PDF" outputs a crisp single-page black-on-white CV.
  */
 export function ResumeModal({ open, onClose }: ResumeModalProps) {
-  const reduced = useReducedMotion();
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -57,9 +55,9 @@ export function ResumeModal({ open, onClose }: ResumeModalProps) {
 
           {/* Modal Container */}
           <motion.div
-            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
-            animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             className="resume-sheet-shell relative z-10 flex max-h-[90vh] w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border border-[rgba(244,241,234,0.18)] bg-[#141411] shadow-[0_32px_72px_rgba(0,0,0,0.8)]"
           >

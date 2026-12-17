@@ -5,7 +5,7 @@ const INTERACTIVE_SELECTOR =
 
 /**
  * Zero-lag DPR-snapped Custom SVG Cursor (dot + non-scaling-stroke SVG ring).
- * Strictly active only on pointer-fine desktop devices with reduced-motion off.
+ * Active on pointer-fine desktop devices regardless of OS animation settings.
  * Toggles visual state classes directly on the cursor nodes (never on <html>)
  * to guarantee zero full-document style recalculations while moving the mouse.
  */
@@ -15,8 +15,7 @@ export function CustomCursor() {
 
   useEffect(() => {
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!finePointer || reduced) return;
+    if (!finePointer) return;
 
     const root = document.documentElement;
     const dot = dotRef.current;

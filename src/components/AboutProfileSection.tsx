@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useInView, useReducedMotion } from 'motion/react';
+import { useInView } from 'motion/react';
 import { ArrowUpRight, FileText, Github, Terminal } from 'lucide-react';
 import { SITE_META } from '../data/portfolio';
 import { useLanyard, type DiscordStatus } from '../hooks/useLanyard';
@@ -45,7 +45,6 @@ export function AboutProfileSection({
 }: AboutProfileSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { once: true, margin: '-90px' });
-  const reduced = useReducedMotion();
 
   const lanyard = useLanyard(SITE_META.discordId);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -61,15 +60,13 @@ export function AboutProfileSection({
   }, [lanyard.decorationUrl]);
 
   const fullPrompt = `hello, I'm ${SITE_META.name}`;
-  const [typedText, setTypedText] = useState(reduced ? fullPrompt : '');
-  const [cursorDone, setCursorDone] = useState(Boolean(reduced));
-  const [counts, setCounts] = useState<number[]>(
-    reduced ? PROFILE_STATS.map((s) => s.target) : PROFILE_STATS.map(() => 0)
-  );
+  const [typedText, setTypedText] = useState('');
+  const [cursorDone, setCursorDone] = useState(false);
+  const [counts, setCounts] = useState<number[]>(PROFILE_STATS.map(() => 0));
 
   // Terminal typewriter animation on first view
   useEffect(() => {
-    if (!inView || reduced) return;
+    if (!inView) return;
     let i = 0;
     const timer = window.setInterval(() => {
       i += 1;
@@ -80,11 +77,11 @@ export function AboutProfileSection({
       }
     }, 52);
     return () => window.clearInterval(timer);
-  }, [inView, reduced, fullPrompt]);
+  }, [inView, fullPrompt]);
 
   // Ease-out quartic stat counters
   useEffect(() => {
-    if (!inView || reduced) return;
+    if (!inView) return;
     const start = performance.now();
     const duration = 1350;
     let raf = 0;
@@ -100,7 +97,7 @@ export function AboutProfileSection({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [inView, reduced]);
+  }, [inView]);
 
   // Direct DOM spotlight coordinate update (zero React re-renders)
   const handleSpotlightMove = (e: React.PointerEvent<HTMLElement>) => {
@@ -178,8 +175,8 @@ export function AboutProfileSection({
                       return (
                         <span
                           key={`${pIdx}-${wIdx}`}
-                          style={!reduced ? { transitionDelay: `${delayMs}ms` } : undefined}
-                          className={`bio-word ${inView || reduced ? 'is-visible' : ''}`}
+                          style={{ transitionDelay: `${delayMs}ms` }}
+                          className={`bio-word ${inView ? 'is-visible' : ''}`}
                         >
                           {word}{' '}
                         </span>

@@ -119,13 +119,13 @@ export function Navbar({ onOpenCommand, onOpenResume }: NavbarProps) {
           </a>
 
           {/* Primary Navigation */}
-          <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex xl:gap-7">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={() => playClick()}
-                className="editorial-link text-sm font-medium text-[#A5A196] hover:text-[#F4F1EA]"
+                className="editorial-link whitespace-nowrap text-sm font-medium text-[#A5A196] hover:text-[#F4F1EA]"
               >
                 {link.label}
               </a>
@@ -133,7 +133,7 @@ export function Navbar({ onOpenCommand, onOpenResume }: NavbarProps) {
             <button
               type="button"
               onClick={onOpenResume}
-              className="editorial-link cursor-pointer gap-1.5 text-sm font-medium text-[#F4F1EA] hover:text-[#F47442]"
+              className="editorial-link cursor-pointer gap-1.5 whitespace-nowrap text-sm font-medium text-[#F4F1EA] hover:text-[#F47442]"
             >
               <FileText className="h-3.5 w-3.5 text-[#EB5E28]" aria-hidden="true" />
               <span>Resume</span>
@@ -181,7 +181,7 @@ export function Navbar({ onOpenCommand, onOpenResume }: NavbarProps) {
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="pressable inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[rgba(244,241,234,0.14)] bg-[#131311] text-[#F4F1EA] md:hidden"
+              className="pressable inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[rgba(244,241,234,0.14)] bg-[#131311] text-[#F4F1EA] lg:hidden"
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-drawer"
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -204,7 +204,7 @@ export function Navbar({ onOpenCommand, onOpenResume }: NavbarProps) {
             animate={{ opacity: 1, y: '0%' }}
             exit={{ opacity: 0, y: '-4%' }}
             transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0B0B0A] px-6 pt-24 pb-10 md:hidden"
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0B0B0A] px-6 pt-24 pb-10 lg:hidden"
           >
             <button
               type="button"

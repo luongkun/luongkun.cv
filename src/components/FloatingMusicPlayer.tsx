@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronUp,
   Disc3,
@@ -22,39 +22,83 @@ function fmtTime(sec: number): string {
 }
 
 /**
- * Compact dark-editorial Floating Music Player Dock (bottom-right).
- * Shows active track, animated equalizer bars, quick prev/play/next controls,
- * mouse-wheel volume adjustment, and click-to-expand playlist drawer.
+ * Auto-collapsing Dynamic Pill Studio Music Dock (bottom-right):
+ * - Idle: smoothly shrinks into a compact 86px capsule (spinning disc + live 4-bar equalizer).
+ * - Hover (mouse) or Click/Tap (desktop & touch): glides open leftward into full transport controls.
+ * - Click title/chevron while open: opens full playlist, seek bar, and volume drawer.
+ * - Pointer leave (after 380ms grace delay) or click outside: glides smoothly back to compact capsule.
  */
 export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
   const [snap, setSnap] = useState<MusicSnapshot>(() => musicEngine.getSnapshot());
-  const [expanded, setExpanded] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [playlistOpen, setPlaylistOpen] = useState(false);
   const dockRef = useRef<HTMLElement>(null);
-  const reduced = useReducedMotion();
+  const collapseTimerRef = useRef<number>(0);
+
+  const isExpanded = hovered || pinned || playlistOpen;
 
   useEffect(() => musicEngine.subscribe(setSnap), []);
 
-  // Close expanded playlist when clicking outside
   useEffect(() => {
-    if (!expanded) return;
+    return () => {
+      if (collapseTimerRef.current) {
+        window.clearTimeout(collapseTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Collapse pinned bar & playlist drawer cleanly when clicking/tapping outside the dock
+  useEffect(() => {
+    if (!pinned && !playlistOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       if (dockRef.current && !dockRef.current.contains(e.target as Node)) {
-        setExpanded(false);
+        setPlaylistOpen(false);
+        setPinned(false);
+        setHovered(false);
       }
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [expanded]);
+  }, [pinned, playlistOpen]);
+
+  const handlePointerEnter = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    if (collapseTimerRef.current) {
+      window.clearTimeout(collapseTimerRef.current);
+      collapseTimerRef.current = 0;
+    }
+    setHovered(true);
+  };
+
+  const handlePointerLeave = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    if (collapseTimerRef.current) {
+      window.clearTimeout(collapseTimerRef.current);
+    }
+    collapseTimerRef.current = window.setTimeout(() => {
+      setHovered(false);
+      if (!playlistOpen) {
+        setPinned(false);
+      }
+    }, 380);
+  };
 
   const track = STUDIO_TRACKS[snap.trackIndex];
   const progressRatio = snap.durationSec > 0 ? snap.elapsedSec / snap.durationSec : 0;
 
   const handleWheel = (e: React.WheelEvent) => {
-    if (!expanded) return;
+    if (!playlistOpen) return;
     e.preventDefault();
     const delta = e.deltaY < 0 ? 0.05 : -0.05;
     musicEngine.setVolume((snap.muted ? 0 : snap.volume) + delta);
   };
+
+  const containerStateClass = playlistOpen
+    ? 'w-[min(344px,calc(100vw-24px))] rounded-2xl border-[rgba(235,94,40,0.46)]'
+    : isExpanded
+      ? 'w-[min(324px,calc(100vw-24px))] rounded-2xl border-[rgba(235,94,40,0.36)]'
+      : 'w-[86px] rounded-[24px] border-[rgba(244,241,234,0.2)] hover:border-[rgba(235,94,40,0.45)]';
 
   return (
     <AnimatePresence>
@@ -62,42 +106,64 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
         <motion.aside
           ref={dockRef}
           aria-label="Studio ambient music player"
+          onPointerEnter={handlePointerEnter}
+          onPointerLeave={handlePointerLeave}
           onWheel={handleWheel}
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 28, scale: 0.96 }}
-          animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.96 }}
-          transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1], delay: 0.18 }}
-          className={`no-print fixed right-4 bottom-4 z-40 overflow-hidden rounded-2xl border bg-[#121210]/96 text-[#F4F1EA] shadow-[0_20px_50px_rgba(0,0,0,0.72)] transition-[width,border-color] duration-300 sm:right-5 sm:bottom-5 ${
-            expanded
-              ? 'w-[min(340px,calc(100vw-24px))] border-[rgba(235,94,40,0.42)]'
-              : 'w-[min(316px,calc(100vw-24px))] border-[rgba(244,241,234,0.14)] hover:border-[rgba(235,94,40,0.35)]'
-          }`}
+          initial={{ opacity: 0, y: 24, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 18, scale: 0.94 }}
+          transition={{ duration: 0.38, ease: [0.23, 1, 0.32, 1], delay: 0.14 }}
+          style={{
+            transitionProperty: 'width, border-radius, border-color, box-shadow',
+            transitionDuration: '300ms',
+            transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+          }}
+          className={`no-print fixed right-4 bottom-4 z-40 overflow-hidden border bg-[#121210]/96 text-[#F4F1EA] shadow-[0_18px_46px_rgba(0,0,0,0.74)] sm:right-5 sm:bottom-5 ${containerStateClass}`}
         >
-          {/* Compact Top Row */}
-          <div className="flex items-center gap-2.5 px-3 py-2.5">
+          {/* Unified Dynamic Pill Top Row — smooth morph without unmount stretch */}
+          <div className="flex h-[52px] items-center px-2">
+            {/* Primary Interactive Pill Trigger (expands on tap when collapsed; toggles playlist when open) */}
             <button
               type="button"
-              onClick={() => setExpanded((v) => !v)}
-              aria-expanded={expanded}
-              aria-label={expanded ? 'Collapse studio playlist' : 'Expand studio playlist'}
+              onClick={() => {
+                if (!isExpanded) {
+                  setPinned(true);
+                } else {
+                  setPinned(true);
+                  setPlaylistOpen((v) => !v);
+                }
+              }}
+              aria-expanded={isExpanded}
+              aria-label={
+                !isExpanded
+                  ? `Expand music player — ${track.title}`
+                  : playlistOpen
+                    ? 'Collapse studio playlist'
+                    : 'Expand studio playlist'
+              }
               className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
             >
-              {/* Spinning studio disc + vermilion accent */}
+              {/* Always-visible Spinning Studio Disc */}
               <span
-                className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border bg-[#191916] ${
+                className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border bg-[#191916] transition-colors duration-200 ${
                   snap.playing
-                    ? 'border-[#EB5E28]/60 text-[#EB5E28]'
-                    : 'border-[rgba(244,241,234,0.14)] text-[#A5A196]'
+                    ? 'border-[#EB5E28]/70 text-[#EB5E28]'
+                    : 'border-[rgba(244,241,234,0.16)] text-[#A5A196]'
                 }`}
               >
                 <Disc3
-                  className={`h-4 w-4 ${snap.playing && !reduced ? 'animate-spin' : ''}`}
-                  style={snap.playing && !reduced ? { animationDuration: '5.5s' } : undefined}
+                  className={`h-4 w-4 ${snap.playing ? 'animate-spin' : ''}`}
+                  style={snap.playing ? { animationDuration: '5.5s' } : undefined}
                   aria-hidden="true"
                 />
               </span>
 
-              <span className="min-w-0 flex-1">
+              {/* Track Title + BPM (smoothly unfolds when expanded) */}
+              <span
+                className={`min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                  isExpanded ? 'max-w-[140px] flex-1 opacity-100' : 'max-w-0 opacity-0'
+                }`}
+              >
                 <span className="block truncate text-xs font-semibold text-[#F4F1EA]">
                   {track.title}
                 </span>
@@ -106,11 +172,11 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
                 </span>
               </span>
 
-              {/* 4-Bar Animated Equalizer */}
+              {/* Always-visible 4-Bar Animated Equalizer */}
               <span
-                className={`eq-bars mr-1 flex h-3.5 items-end gap-[2px] ${
+                className={`eq-bars flex h-3.5 shrink-0 items-end gap-[2.5px] ${
                   snap.playing ? 'is-playing' : ''
-                }`}
+                } ${isExpanded ? 'mr-1' : 'ml-0.5'}`}
                 aria-hidden="true"
               >
                 <i />
@@ -120,13 +186,24 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
               </span>
             </button>
 
-            {/* Quick Transport Controls */}
-            <div className="flex shrink-0 items-center gap-1">
+            {/* Quick Transport Controls (smoothly reveal when expanded) */}
+            <div
+              aria-hidden={!isExpanded}
+              className={`flex shrink-0 items-center gap-1 overflow-hidden transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                isExpanded
+                  ? 'ml-1 max-w-[148px] opacity-100'
+                  : 'pointer-events-none ml-0 max-w-0 opacity-0'
+              }`}
+            >
               <button
                 type="button"
-                onClick={() => musicEngine.prev()}
+                tabIndex={isExpanded ? 0 : -1}
+                onClick={() => {
+                  setPinned(true);
+                  musicEngine.prev();
+                }}
                 className={`pressable h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#A5A196] hover:bg-[#1E1E1A] hover:text-[#F4F1EA] ${
-                  expanded ? 'inline-flex' : 'hidden sm:inline-flex'
+                  playlistOpen ? 'inline-flex' : 'hidden sm:inline-flex'
                 }`}
                 aria-label="Previous track"
               >
@@ -135,7 +212,11 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
 
               <button
                 type="button"
-                onClick={() => musicEngine.toggle()}
+                tabIndex={isExpanded ? 0 : -1}
+                onClick={() => {
+                  setPinned(true);
+                  musicEngine.toggle();
+                }}
                 className="pressable inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#EB5E28] text-[#0B0B0A] hover:bg-[#F47442]"
                 aria-label={snap.playing ? 'Pause ambient music' : 'Play ambient music'}
               >
@@ -148,7 +229,11 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
 
               <button
                 type="button"
-                onClick={() => musicEngine.next()}
+                tabIndex={isExpanded ? 0 : -1}
+                onClick={() => {
+                  setPinned(true);
+                  musicEngine.next();
+                }}
                 className="pressable inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#A5A196] hover:bg-[#1E1E1A] hover:text-[#F4F1EA]"
                 aria-label="Next track"
               >
@@ -157,21 +242,25 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
 
               <button
                 type="button"
-                onClick={() => setExpanded((v) => !v)}
+                tabIndex={isExpanded ? 0 : -1}
+                onClick={() => {
+                  setPinned(true);
+                  setPlaylistOpen((v) => !v);
+                }}
                 className="pressable inline-flex h-8 w-7 cursor-pointer items-center justify-center rounded-full text-[#A5A196] hover:text-[#F4F1EA]"
                 aria-label="Toggle playlist drawer"
               >
                 <ChevronUp
                   className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                    expanded ? 'rotate-180 text-[#EB5E28]' : ''
+                    playlistOpen ? 'rotate-180 text-[#EB5E28]' : ''
                   }`}
                 />
               </button>
             </div>
           </div>
 
-          {/* Compact Progress Hairline (GPU scaleX) */}
-          {!expanded && (
+          {/* Compact Progress Hairline (visible while expanded bar is open without playlist) */}
+          {isExpanded && !playlistOpen && (
             <div className="h-[2px] w-full bg-[rgba(244,241,234,0.08)]">
               <div
                 className="h-full origin-left bg-[#EB5E28] transition-transform duration-200 linear"
@@ -182,7 +271,7 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
 
           {/* Expandable Playlist + Volume Drawer */}
           <AnimatePresence initial={false}>
-            {expanded && (
+            {playlistOpen && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}

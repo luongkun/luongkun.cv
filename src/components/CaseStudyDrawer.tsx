@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, FlaskConical, Github, Layers, X } from 'lucide-react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
 import { CaseStudySandbox } from './CaseStudySandbox';
@@ -14,7 +14,6 @@ interface CaseStudyDrawerProps {
 export function CaseStudyDrawer({ project, onClose, onSelectProject }: CaseStudyDrawerProps) {
   const [direction, setDirection] = useState<1 | -1>(1);
   const [activeTab, setActiveTab] = useState<'overview' | 'sandbox'>('overview');
-  const reduced = useReducedMotion();
 
   useEffect(() => {
     setActiveTab('overview');
@@ -47,11 +46,9 @@ export function CaseStudyDrawer({ project, onClose, onSelectProject }: CaseStudy
 
   // Direction-aware view swap variants (Choreograph skill Step 5)
   const slideVariants = {
-    enter: (dir: number) =>
-      reduced ? { opacity: 0 } : { x: dir > 0 ? 28 : -28, opacity: 0 },
+    enter: (dir: number) => ({ x: dir > 0 ? 28 : -28, opacity: 0 }),
     center: { x: 0, opacity: 1 },
-    exit: (dir: number) =>
-      reduced ? { opacity: 0 } : { x: dir > 0 ? -28 : 28, opacity: 0 },
+    exit: (dir: number) => ({ x: dir > 0 ? -28 : 28, opacity: 0 }),
   };
 
   return (
@@ -76,9 +73,9 @@ export function CaseStudyDrawer({ project, onClose, onSelectProject }: CaseStudy
 
           {/* Drawer panel — exits same side it entered */}
           <motion.aside
-            initial={reduced ? { opacity: 0 } : { x: '100%' }}
-            animate={reduced ? { opacity: 1 } : { x: '0%' }}
-            exit={reduced ? { opacity: 0 } : { x: '100%' }}
+            initial={{ x: '100%' }}
+            animate={{ x: '0%' }}
+            exit={{ x: '100%' }}
             transition={{ duration: 0.42, ease: [0.32, 0.72, 0, 1] }}
             className="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-[rgba(244,241,234,0.14)] bg-[#11110F] text-[#F4F1EA]"
           >

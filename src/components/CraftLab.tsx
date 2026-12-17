@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Play, Plus, RotateCcw, Sliders } from 'lucide-react';
 import { CAPABILITIES, MOTION_PRESETS, type MotionPreset } from '../data/portfolio';
 import { playClick, playThock } from '../utils/sound';
@@ -49,8 +49,6 @@ export function CraftLab() {
   const [impulseRight, setImpulseRight] = useState(false);
   const [maxTravel, setMaxTravel] = useState(180);
   const trackRef = useRef<HTMLDivElement>(null);
-
-  const reduced = useReducedMotion();
 
   useEffect(() => {
     const el = trackRef.current;
@@ -274,23 +272,19 @@ export function CraftLab() {
                 />
 
                 <motion.div
-                  drag={reduced ? false : 'x'}
+                  drag="x"
                   dragConstraints={{ left: 0, right: maxTravel }}
                   dragElastic={0.22}
                   dragSnapToOrigin
                   animate={{
                     x: impulseRight ? maxTravel : 0,
                   }}
-                  transition={
-                    reduced
-                      ? { duration: 0.15 }
-                      : {
-                          type: 'spring',
-                          stiffness,
-                          damping,
-                          mass,
-                        }
-                  }
+                  transition={{
+                    type: 'spring',
+                    stiffness,
+                    damping,
+                    mass,
+                  }}
                   whileTap={{ scale: 0.96 }}
                   onClick={() => {
                     playThock();

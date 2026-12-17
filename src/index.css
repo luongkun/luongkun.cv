@@ -253,53 +253,6 @@ textarea {
   }
 }
 
-/* Reduced motion: collapse choreography & drop movement, keep calm opacity */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  .hero-line-reveal,
-  .hero-support-enter,
-  .hero-decoration-fade {
-    animation-name: heroDecorationFade;
-    animation-duration: 240ms;
-    animation-delay: 0ms !important;
-    transform: none !important;
-  }
-
-  .hero-curtain-reveal {
-    animation-name: heroDecorationFade;
-    animation-duration: 280ms;
-    animation-delay: 0ms;
-    clip-path: none;
-    transform: none;
-  }
-
-  .marquee-track {
-    animation: none;
-  }
-
-  .card-image-zoom,
-  .card-lift {
-    transition: none;
-  }
-
-  .gate-wave-circle,
-  .gate-label,
-  .avatar-orbit-ring,
-  .eq-bars i {
-    animation: none !important;
-  }
-
-  .bio-word {
-    opacity: 1 !important;
-    transform: none !important;
-    color: inherit !important;
-    transition: none !important;
-  }
-}
-
 /* ============ CLICK GATE + CANVAS INTRO TITLE ============ */
 .gate-wave-circle {
   transform-box: fill-box;

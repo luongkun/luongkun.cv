@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { motion, useInView } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
 
@@ -15,12 +15,10 @@ interface RevealPlateProps {
 
 /**
  * Curtain clip-path image reveal firing once on viewport entry.
- * Under prefers-reduced-motion, skips clip-path and settles immediately.
  */
 function RevealPlate({ src, alt, aspectClass }: RevealPlateProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: '-70px' });
-  const reduced = useReducedMotion();
 
   return (
     <div
@@ -28,14 +26,8 @@ function RevealPlate({ src, alt, aspectClass }: RevealPlateProps) {
       className={`relative overflow-hidden rounded-xl bg-[#161613] ${aspectClass}`}
     >
       <motion.div
-        initial={reduced ? { opacity: 0 } : { clipPath: 'inset(0 0 100% 0)', scale: 1.04 }}
-        animate={
-          inView
-            ? reduced
-              ? { opacity: 1 }
-              : { clipPath: 'inset(0 0 0% 0)', scale: 1 }
-            : undefined
-        }
+        initial={{ clipPath: 'inset(0 0 100% 0)', scale: 1.04 }}
+        animate={inView ? { clipPath: 'inset(0 0 0% 0)', scale: 1 } : undefined}
         transition={{ duration: 0.68, ease: [0.77, 0, 0.175, 1] }}
         className="h-full w-full"
       >

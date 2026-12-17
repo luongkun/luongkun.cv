@@ -3,7 +3,6 @@ import {
   AnimatePresence,
   motion,
   useMotionValue,
-  useReducedMotion,
   useSpring,
 } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
@@ -21,8 +20,6 @@ export function ArchiveIndex() {
   const tabContainerRef = useRef<HTMLDivElement>(null);
   const tabButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const listSectionRef = useRef<HTMLDivElement>(null);
-
-  const reduced = useReducedMotion();
 
   // Spring-tracked floating visual preview (updated strictly via MotionValues — zero React re-renders per frame)
   const pointerX = useMotionValue(0);
@@ -61,7 +58,7 @@ export function ArchiveIndex() {
   }, [activeCategory]);
 
   const handleListPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduced || e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse') return;
     const container = listSectionRef.current;
     if (!container) return;
     const rect = container.getBoundingClientRect();
@@ -149,7 +146,7 @@ export function ArchiveIndex() {
         >
           {/* Floating preview card (pointer-fine desktop only) */}
           <AnimatePresence>
-            {hoveredItem && !reduced && (
+            {hoveredItem && (
               <motion.div
                 key="archive-floating-preview"
                 initial={{ opacity: 0, scale: 0.94 }}

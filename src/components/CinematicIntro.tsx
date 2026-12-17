@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { SITE_META } from '../data/portfolio';
 import { musicEngine } from '../utils/musicEngine';
 
@@ -66,7 +66,6 @@ function subdivideBolt(
  * + Character Title Reveal + Synchronized Ambient Music Start) -> Smooth Zoom-Through Exit.
  */
 export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
-  const reduced = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const [phase, setPhase] = useState<'gate' | 'playing'>('gate');
@@ -85,11 +84,6 @@ export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
     if (phase !== 'gate') return;
     // Start procedural ambient studio music immediately on user gesture
     musicEngine.play();
-
-    if (reduced) {
-      finishIntro();
-      return;
-    }
 
     setPhase('playing');
     requestAnimationFrame(() => setBarRunning(true));
@@ -124,11 +118,11 @@ export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [visible, phase, reduced]);
+  }, [visible, phase]);
 
   // Real-time Canvas 2D cinematic reel (particles + fractal lightning + camera shake + flash)
   useEffect(() => {
-    if (!visible || phase !== 'playing' || reduced) return;
+    if (!visible || phase !== 'playing') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -313,7 +307,7 @@ export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
       window.clearTimeout(safetyTimer);
       window.removeEventListener('resize', resize);
     };
-  }, [visible, phase, reduced]);
+  }, [visible, phase]);
 
   return (
     <AnimatePresence>
@@ -323,11 +317,7 @@ export function CinematicIntro({ visible, onEnter }: CinematicIntroProps) {
           aria-modal="true"
           aria-label="Studio intro — click anywhere to enter luongkun.cv"
           initial={{ opacity: 1 }}
-          exit={
-            reduced
-              ? { opacity: 0, transition: { duration: 0.25 } }
-              : { opacity: 0, transition: { duration: 0.85, ease: [0.77, 0, 0.175, 1] } }
-          }
+          exit={{ opacity: 0, transition: { duration: 0.85, ease: [0.77, 0, 0.175, 1] } }}
           style={{
             backgroundColor: '#0B0B0A',
             backgroundImage:

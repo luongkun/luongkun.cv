@@ -486,7 +486,6 @@ export function SpatialDepthBackground() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     const gl =
@@ -795,7 +794,7 @@ export function SpatialDepthBackground() {
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!finePointer || reducedMotion || e.pointerType !== 'mouse') return;
+      if (!finePointer || e.pointerType !== 'mouse') return;
       const w = Math.max(window.innerWidth, 1);
       const h = Math.max(window.innerHeight, 1);
       target.mx = (e.clientX / w) * 2 - 1;
@@ -821,40 +820,38 @@ export function SpatialDepthBackground() {
     window.addEventListener('scroll', updateScrollTarget, { passive: true });
     canvas.addEventListener('webglcontextlost', onContextLost);
     canvas.addEventListener('webglcontextrestored', onContextRestored);
-    if (finePointer && !reducedMotion) {
+    if (finePointer) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
     }
 
-    if (!reducedMotion) {
-      let lastNow = performance.now();
-      const tick = (now: number) => {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
-        lastNow = now;
+    let lastNow = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
 
-        if (!document.hidden && !contextLost) {
-          time += dt;
-          const ease = 1 - Math.exp(-dt * 4.5);
-          state.mx += (target.mx - state.mx) * ease;
-          state.my += (target.my - state.my) * ease;
-          const scrollEase = 1 - Math.exp(-dt * 7.5);
-          state.scroll += (target.scroll - state.scroll) * scrollEase;
-          state.scrollRaw += (target.scrollRaw - state.scrollRaw) * scrollEase;
+      if (!document.hidden && !contextLost) {
+        time += dt;
+        const ease = 1 - Math.exp(-dt * 4.5);
+        state.mx += (target.mx - state.mx) * ease;
+        state.my += (target.my - state.my) * ease;
+        const scrollEase = 1 - Math.exp(-dt * 7.5);
+        state.scroll += (target.scroll - state.scroll) * scrollEase;
+        state.scrollRaw += (target.scrollRaw - state.scrollRaw) * scrollEase;
 
-          const liveEnergy = musicEngine.getAudioEnergy();
-          state.audio += (liveEnergy - state.audio) * (1 - Math.exp(-dt * 11.0));
+        const liveEnergy = musicEngine.getAudioEnergy();
+        state.audio += (liveEnergy - state.audio) * (1 - Math.exp(-dt * 11.0));
 
-          const targetChrome = activeShaderMood === 'alabaster' ? 1.0 : 0.0;
-          const targetEmber = activeShaderMood === 'ember' ? 1.0 : 0.0;
-          const moodEase = 1 - Math.exp(-dt * 5.0);
-          state.chromeMix += (targetChrome - state.chromeMix) * moodEase;
-          state.emberBoost += (targetEmber - state.emberBoost) * moodEase;
+        const targetChrome = activeShaderMood === 'alabaster' ? 1.0 : 0.0;
+        const targetEmber = activeShaderMood === 'ember' ? 1.0 : 0.0;
+        const moodEase = 1 - Math.exp(-dt * 5.0);
+        state.chromeMix += (targetChrome - state.chromeMix) * moodEase;
+        state.emberBoost += (targetEmber - state.emberBoost) * moodEase;
 
-          renderFrame();
-        }
-        rafId = window.requestAnimationFrame(tick);
-      };
+        renderFrame();
+      }
       rafId = window.requestAnimationFrame(tick);
-    }
+    };
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
