@@ -98,7 +98,7 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
     ? 'w-[min(344px,calc(100vw-24px))] rounded-2xl border-[rgba(235,94,40,0.46)]'
     : isExpanded
       ? 'w-[min(324px,calc(100vw-24px))] rounded-2xl border-[rgba(235,94,40,0.36)]'
-      : 'w-[86px] rounded-[24px] border-[rgba(244,241,234,0.2)] hover:border-[rgba(235,94,40,0.45)]';
+      : 'w-[54px] rounded-[27px] border-[rgba(244,241,234,0.2)] hover:border-[rgba(235,94,40,0.45)]';
 
   return (
     <AnimatePresence>
@@ -120,8 +120,8 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
           }}
           className={`no-print fixed right-4 bottom-4 z-40 overflow-hidden border bg-[#121210]/96 text-[#F4F1EA] shadow-[0_18px_46px_rgba(0,0,0,0.74)] sm:right-5 sm:bottom-5 ${containerStateClass}`}
         >
-          {/* Unified Dynamic Pill Top Row — smooth morph without unmount stretch */}
-          <div className="flex h-[52px] items-center px-2">
+          {/* Unified Dynamic Pill Top Row — pure 54x54 circular disc orb when collapsed */}
+          <div className="flex h-[52px] items-center px-[8px]">
             {/* Primary Interactive Pill Trigger (expands on tap when collapsed; toggles playlist when open) */}
             <button
               type="button"
@@ -141,7 +141,9 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
                     ? 'Collapse studio playlist'
                     : 'Expand studio playlist'
               }
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+              className={`flex min-w-0 flex-1 cursor-pointer items-center text-left transition-[gap] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+                isExpanded ? 'gap-2.5' : 'gap-0'
+              }`}
             >
               {/* Always-visible Spinning Studio Disc */}
               <span
@@ -172,11 +174,11 @@ export function FloatingMusicPlayer({ visible }: FloatingMusicPlayerProps) {
                 </span>
               </span>
 
-              {/* Always-visible 4-Bar Animated Equalizer */}
+              {/* 4-Bar Animated Equalizer (hidden completely while collapsed into circular orb) */}
               <span
-                className={`eq-bars flex h-3.5 shrink-0 items-end gap-[2.5px] ${
+                className={`eq-bars flex h-3.5 shrink-0 items-end gap-[2.5px] overflow-hidden transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                   snap.playing ? 'is-playing' : ''
-                } ${isExpanded ? 'mr-1' : 'ml-0.5'}`}
+                } ${isExpanded ? 'mr-1 max-w-[20px] opacity-100' : 'pointer-events-none mr-0 max-w-0 opacity-0'}`}
                 aria-hidden="true"
               >
                 <i />
